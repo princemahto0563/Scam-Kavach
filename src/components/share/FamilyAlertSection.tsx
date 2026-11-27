@@ -53,7 +53,7 @@ export const FamilyAlertSection: React.FC<FamilyAlertSectionProps> = ({ result, 
   const handleCopy = async () => {
     setActionError(null);
     try {
-      await navigator.clipboard.writeText(reviewText);
+      await navigator.clipboard.writeText(scrubbedReviewText);
       setCopyState('copied');
       window.setTimeout(() => setCopyState('idle'), 2200);
     } catch {
@@ -107,13 +107,13 @@ export const FamilyAlertSection: React.FC<FamilyAlertSectionProps> = ({ result, 
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({
           title: 'SCAM KAVACH Family Alert',
-          text: reviewText,
+          text: scrubbedReviewText,
           files: [file],
         });
       } else {
         await navigator.share({
           title: 'SCAM KAVACH Family Alert',
-          text: reviewText,
+          text: scrubbedReviewText,
         });
       }
     } catch (err) {
@@ -126,7 +126,7 @@ export const FamilyAlertSection: React.FC<FamilyAlertSectionProps> = ({ result, 
     }
   };
 
-  const whatsappUrl = buildWhatsAppShareUrl(reviewText);
+  const whatsappUrl = buildWhatsAppShareUrl(scrubbedReviewText);
 
   return (
     <section id="family-alert-share" className="pt-2">

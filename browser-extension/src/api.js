@@ -219,10 +219,22 @@ export async function checkWebsiteUrl({
         ? payload.recommendedActions[0][lang] || payload.recommendedActions[0].en || ''
         : '';
 
+    const evidence = payload.evidenceAssessment;
+    const isMixedEvidence =
+      evidence &&
+      typeof evidence.status === 'string' &&
+      evidence.status === 'mixed_evidence';
+    const mixedNote =
+      isMixedEvidence && evidence.headline && typeof evidence.headline[lang] === 'string'
+        ? `${evidence.headline[lang]} — ${(evidence.explanation && evidence.explanation[lang]) || ''}`.trim()
+        : '';
+
     return {
       ok: true,
       url: validated.url,
       verdict,
+      isMixedEvidence: Boolean(isMixedEvidence),
+      mixedEvidenceNote: mixedNote,
       riskScore: Math.round(payload.riskScore),
       category:
         payload.scamCategory && typeof payload.scamCategory[lang] === 'string'

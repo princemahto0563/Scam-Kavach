@@ -44,15 +44,28 @@ const STAMP_THEME: Record<
 export const RubberStampVerdict: React.FC<RubberStampVerdictProps> = ({ result, language }) => {
   const isUnverifiedOfflineSafe =
     result.analysisSource === 'local_fallback' && result.verdict === 'SAFE';
-  const effectiveThemeKey: RiskLevel = isUnverifiedOfflineSafe ? 'SUSPICIOUS' : result.verdict;
+  const isMixedEvidence = result.evidenceAssessment?.status === 'mixed_evidence';
+  const isMixedEvidenceSafe = !isUnverifiedOfflineSafe && isMixedEvidence && result.verdict === 'SAFE';
+
+  const effectiveThemeKey: RiskLevel =
+    isUnverifiedOfflineSafe || isMixedEvidenceSafe ? 'SUSPICIOUS' : result.verdict;
   const theme = STAMP_THEME[effectiveThemeKey];
   const Icon = theme.icon;
+
   const stampLabel = isUnverifiedOfflineSafe
     ? pickText(translations.verdict.unverifiedOffline, language)
-    : pickText(translations.verdict.labels[result.verdict], language);
+    : isMixedEvidenceSafe
+      ? pickText(translations.verdict.mixedEvidenceStamp, language)
+      : pickText(translations.verdict.labels[result.verdict], language);
+
   const displaySummary = isUnverifiedOfflineSafe
     ? pickText(translations.verdict.offlineSafeWarning, language)
-    : pickText(result.summary, language);
+    : isMixedEvidenceSafe && result.evidenceAssessment
+      ? `${pickText(result.evidenceAssessment.headline, language)} — ${pickText(
+          result.evidenceAssessment.explanation,
+          language
+        )}`
+      : pickText(result.summary, language);
 
   return (
     <div className="rounded-lg border border-[#14213D]/25 bg-[#FFFFFF] p-5 shadow-xs">
@@ -80,6 +93,11 @@ export const RubberStampVerdict: React.FC<RubberStampVerdictProps> = ({ result, 
               ) : (
                 <span className="rounded border border-[#15803D]/35 bg-[#F0FDF4] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#15803D]">
                   {pickText(translations.backendStatus.backendStamp, language)}
+                </span>
+              )}
+              {isMixedEvidence && (
+                <span className="rounded border border-[#B45309]/50 bg-[#FFFBEB] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#B45309]">
+                  {pickText(translations.verdict.mixedEvidenceStamp, language)}
                 </span>
               )}
             </div>

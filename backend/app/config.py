@@ -25,7 +25,9 @@ class Settings(BaseSettings):
     ml_artifacts_dir: str = "ml/artifacts"
     min_input_chars: int = 4
     max_input_chars: int = 2000
+    threat_intel_enabled: bool = False
     google_safe_browsing_api_key: str | None = Field(default=None, repr=False)
+    virustotal_api_key: str | None = Field(default=None, repr=False)
     openphish_cache_path: str | None = None
 
     @property

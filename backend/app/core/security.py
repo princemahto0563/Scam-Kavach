@@ -14,6 +14,7 @@ ALLOWED_REPUTATION_HOSTS = frozenset({
     "rdap.identitydigital.services",
     "rdap.zdnsgtld.com",
     "safebrowsing.googleapis.com",
+    "www.virustotal.com",
     "openphish.com",
 })
 

@@ -232,4 +232,62 @@ test('Production config and UI prevent localhost leakage and misleading offline 
   const homeSrc = fs.readFileSync(path.join(ROOT, 'src/pages/HomePage.tsx'), 'utf8');
   assert.ok(homeSrc.includes("window.addEventListener('online'"));
   assert.ok(homeSrc.includes("window.addEventListener('offline'"));
+
+  const familySecSrc = fs.readFileSync(
+    path.join(ROOT, 'src/components/share/FamilyAlertSection.tsx'),
+    'utf8'
+  );
+  assert.ok(familySecSrc.includes('writeText(scrubbedReviewText)'));
+  assert.ok(familySecSrc.includes('buildWhatsAppShareUrl(scrubbedReviewText)'));
+});
+
+test('Extension and Verdict Stamp surface MIXED EVIDENCE and avoid misleading SAFE on disagreement', async () => {
+  const stampSrc = fs.readFileSync(
+    path.join(ROOT, 'src/components/verdict/RubberStampVerdict.tsx'),
+    'utf8'
+  );
+  assert.ok(stampSrc.includes('isMixedEvidenceSafe'));
+  assert.ok(stampSrc.includes('translations.verdict.mixedEvidenceStamp'));
+
+  const mixedFetch = async () =>
+    new Response(
+      JSON.stringify({
+        verdict: 'SAFE',
+        riskScore: 0,
+        scamCategoryKey: 'safe_general',
+        scamCategory: { en: 'No Strong Risk Indicators', hi: 'कोई बड़ा जोखिम संकेत नहीं' },
+        summary: { en: 'No rule hits.', hi: 'कोई नियम नहीं।' },
+        ruleHits: [],
+        recommendedActions: [],
+        evidenceAssessment: {
+          status: 'mixed_evidence',
+          requiresFurtherVerification: true,
+          ruleSignal: 'SAFE',
+          mlSignal: 'SUSPICIOUS',
+          mlConfidenceLevel: 'medium',
+          headline: {
+            en: 'MIXED EVIDENCE — FURTHER VERIFICATION RECOMMENDED',
+            hi: 'मिश्रित संकेत — आगे की पुष्टि आवश्यक है',
+          },
+          explanation: {
+            en: 'Rules found SAFE while ML flagged SUSPICIOUS.',
+            hi: 'नियम SAFE और ML SUSPICIOUS दिखा रहा है।',
+          },
+          disagreeingSignals: [],
+        },
+      }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } }
+    );
+
+  const mixedRes = await checkWebsiteUrl({
+    tabUrl: 'https://ambiguous-site.example/',
+    apiBaseUrl: 'https://api.scamkavach.example.com',
+    language: 'en',
+    fetchImpl: mixedFetch as typeof fetch,
+  });
+  assert.equal(mixedRes.ok, true);
+  if (mixedRes.ok) {
+    assert.equal(mixedRes.isMixedEvidence, true);
+    assert.ok(mixedRes.mixedEvidenceNote.includes('MIXED EVIDENCE'));
+  }
 });

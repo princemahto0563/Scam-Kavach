@@ -45,7 +45,7 @@ PHRASE_RULES: tuple[PhraseRule, ...] = (
     PhraseRule(
         id="upi-pin-collect-trap",
         pattern=re.compile(
-            r"\b(?:approve (?:the )?upi collect request|enter (?:your )?upi pin|upi pin[^.]{0,30}receive money|to receive money|upi pin daalein|paise paane ke liye(?: upi)? pin)\b"
+            r"(?<!never )(?<!do not )(?<!don't )\b(?:approve (?:the )?(?:upi )?collect request|collect request accept[^.]{0,30}pin|enter (?:the |your )?upi pin|upi pin enter karo|upi pin[^.]{0,30}(?:receive money|paise lene)|to receive money|upi pin daalein|paise (?:paane|lene) ke liye(?: upi)? pin)\b"
             r"|(?:UPI\s*पिन|यूपीआई\s*पिन)\s*(?:डालें|दर्ज\s*करें|दबाएं)"
             r"|(?:कलेक्ट\s*रिक्वेस्ट\s*(?:स्वीकार|अप्रूव)\s*करें)"
             r"|(?:रिफंड|कैशबैक|पैसे)\s*(?:पाने|प्राप्त\s*करने)\s*के\s*लिए\s*(?:पिन|QR)",
@@ -71,7 +71,7 @@ PHRASE_RULES: tuple[PhraseRule, ...] = (
     PhraseRule(
         id="otp-credential-ask",
         pattern=re.compile(
-            r"(?<!never )(?<!do not )(?<!don't )(?<!not )\b(?:verify otp|share otp|enter otp|send otp|otp bhejo|otp share karo)\b"
+            r"(?<!never )(?<!do not )(?<!don't )(?<!not )\b(?:(?:verify|share|enter|send) (?:the |your )?(?:\d{1,2}[- ]digit )?otp(?:\s+code)?|otp bhejo|otp share karo)\b"
             r"|\b(?:pan kyc|expired pan kyc|aadhaar(?: card)?|cvv|kyc update karo)\b"
             r"|(?:OTP|ओटीपी|पैन|PAN|आधार|केवाईसी|KYC)\s*(?:साझा\s*करें|बताएं|दर्ज\s*करें|भेजें|अपडेट\s*करें|सत्यापित\s*करें)"
             r"|(?:आधार\s*कॉपी\s*भेजें|केवाईसी\s*अधूरी\s*है)",

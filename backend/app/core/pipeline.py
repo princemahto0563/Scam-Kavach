@@ -9,6 +9,7 @@ from app.core.message_analyzer import (
 from app.core.ml_classifier import MlEngine
 from app.core.risk_scorer import (
     DEFAULT_RECOMMENDED_ACTIONS,
+    assess_rule_ml_evidence,
     build_verdict_summary,
     calculate_calibrated_risk_score,
     classify_verdict,
@@ -159,6 +160,13 @@ def run_analysis_pipeline(request: ScanRequest, ml_engine: MlEngine | None = Non
             plannedEndpoint="POST /api/v1/analyze",
         )
 
+    evidence_assessment = assess_rule_ml_evidence(
+        rule_verdict=verdict,
+        risk_score=risk_score,
+        rule_hits=all_rules,
+        ml_status=ml_status,
+    )
+
     now_iso = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
     return ScanResult(
         id=f"scan-{uuid.uuid4().hex[:10]}",
@@ -178,5 +186,6 @@ def run_analysis_pipeline(request: ScanRequest, ml_engine: MlEngine | None = Non
         supportingSignals=supporting_signals,
         recommendedActions=DEFAULT_RECOMMENDED_ACTIONS,
         mlStatus=ml_status,
+        evidenceAssessment=evidence_assessment,
         isDemoRecord=False,
     )

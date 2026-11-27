@@ -1,7 +1,10 @@
 import { analyzeInputSync, detectInputType } from './analyzerService.ts';
 import type {
   ClearHistoryResponse,
+  ConfidenceLevel,
   DomainIntelResponse,
+  EvidenceAgreementStatus,
+  EvidenceAssessment,
   FeaturePhoneSmsResponse,
   HealthResponse,
   HistoryResponse,
@@ -190,6 +193,50 @@ function validateSubModel(raw: unknown): MlSubModelResult | null {
   };
 }
 
+function validateEvidenceAssessment(raw: unknown): EvidenceAssessment | null {
+  if (raw === undefined || raw === null) return null;
+  if (
+    !isRecord(raw) ||
+    typeof raw.status !== 'string' ||
+    typeof raw.requiresFurtherVerification !== 'boolean' ||
+    !isRiskLevel(raw.ruleSignal) ||
+    typeof raw.mlConfidenceLevel !== 'string' ||
+    !isLocalizedText(raw.headline) ||
+    !isLocalizedText(raw.explanation) ||
+    !Array.isArray(raw.disagreeingSignals) ||
+    !raw.disagreeingSignals.every(isLocalizedText)
+  ) {
+    throw new ApiClientError('invalid_response', 'Invalid evidenceAssessment in scan response.');
+  }
+  const validStatuses = new Set<EvidenceAgreementStatus>([
+    'aligned',
+    'mixed_evidence',
+    'ml_unavailable',
+    'unsupported_script',
+    'partial_ml',
+  ]);
+  const validConf = new Set<ConfidenceLevel>(['high', 'medium', 'low', 'unavailable']);
+  if (
+    !validStatuses.has(raw.status as EvidenceAgreementStatus) ||
+    !validConf.has(raw.mlConfidenceLevel as ConfidenceLevel)
+  ) {
+    throw new ApiClientError('invalid_response', 'Unsupported evidenceAssessment status.');
+  }
+  if (raw.mlSignal !== undefined && raw.mlSignal !== null && !isRiskLevel(raw.mlSignal)) {
+    throw new ApiClientError('invalid_response', 'Invalid evidenceAssessment mlSignal.');
+  }
+  return {
+    status: raw.status as EvidenceAgreementStatus,
+    requiresFurtherVerification: raw.requiresFurtherVerification,
+    ruleSignal: raw.ruleSignal,
+    mlSignal: (raw.mlSignal as RiskLevel | null | undefined) ?? null,
+    mlConfidenceLevel: raw.mlConfidenceLevel as ConfidenceLevel,
+    headline: raw.headline,
+    explanation: raw.explanation,
+    disagreeingSignals: raw.disagreeingSignals,
+  };
+}
+
 export function validateScanResult(raw: unknown): ScanResult {
   if (!isRecord(raw)) {
     throw new ApiClientError('invalid_response', 'Scan response is not a JSON object.');
@@ -282,6 +329,7 @@ export function validateScanResult(raw: unknown): ScanResult {
     ...(raw as unknown as ScanResult),
     annotations: verifiedAnnotations,
     mlStatus: normalizedMlStatus,
+    evidenceAssessment: validateEvidenceAssessment(raw.evidenceAssessment),
     analysisSource: 'backend',
   };
 }
@@ -516,6 +564,22 @@ export function buildLocalFallbackScanResult(request: ScanRequest): ScanResult {
     ...base,
     scoreType: 'heuristic_rule_score',
     analysisSource: 'local_fallback',
+    evidenceAssessment: {
+      status: 'ml_unavailable',
+      requiresFurtherVerification: base.verdict !== 'DANGEROUS',
+      ruleSignal: base.verdict,
+      mlSignal: null,
+      mlConfidenceLevel: 'unavailable',
+      headline: {
+        en: 'Rules Active · ML Unavailable (Verify Independently)',
+        hi: 'नियम सक्रिय · ML अनुपलब्ध (स्वतंत्र पुष्टि करें)',
+      },
+      explanation: {
+        en: 'Backend ML classifiers did not run during local fallback. Avoid treating an unverified offline scan as guaranteed SAFE.',
+        hi: 'स्थानीय फ़ॉलबैक के दौरान बैकएंड ML मॉडल नहीं चले। अधूरी जाँच को पूरी तरह सुरक्षित न मानें।',
+      },
+      disagreeingSignals: [],
+    },
     mlStatus: {
       status: 'unavailable',
       label: {

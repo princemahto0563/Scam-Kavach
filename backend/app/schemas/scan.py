@@ -123,6 +123,29 @@ class MlClassificationStatus(BaseModel):
     inferenceLatencyMs: float | None = None
 
 
+EvidenceAgreementStatus = Literal[
+    "aligned",
+    "mixed_evidence",
+    "ml_unavailable",
+    "unsupported_script",
+    "partial_ml",
+]
+ConfidenceLevel = Literal["high", "medium", "low", "unavailable"]
+
+
+class EvidenceAssessment(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: EvidenceAgreementStatus
+    requiresFurtherVerification: bool = False
+    ruleSignal: RiskLevel
+    mlSignal: RiskLevel | None = None
+    mlConfidenceLevel: ConfidenceLevel = "unavailable"
+    headline: LocalizedText
+    explanation: LocalizedText
+    disagreeingSignals: list[LocalizedText] = Field(default_factory=list)
+
+
 class ScanResult(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -143,6 +166,7 @@ class ScanResult(BaseModel):
     supportingSignals: list[LocalizedText] = Field(default_factory=list)
     recommendedActions: list[LocalizedText] = Field(default_factory=list)
     mlStatus: MlClassificationStatus
+    evidenceAssessment: EvidenceAssessment | None = None
     isDemoRecord: bool = False
 
 
@@ -414,4 +438,47 @@ class IvrOptionDetailResponse(BaseModel):
     script: LocalizedText
     keyTakeaway: LocalizedText
     helplineNote: LocalizedText
+    disclaimer: LocalizedText
+
+
+ThreatIntelProviderName = Literal["google_safe_browsing", "virustotal"]
+ThreatIntelLookupStatus = Literal[
+    "consent_required",
+    "not_configured",
+    "flagged",
+    "no_match",
+    "rate_limited",
+    "timeout",
+    "unavailable",
+]
+
+
+class ThreatIntelRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    url: str = Field(..., min_length=4, max_length=2500)
+    provider: ThreatIntelProviderName = "google_safe_browsing"
+    userConsent: bool = False
+
+    @field_validator("url")
+    @classmethod
+    def sanitize_url(cls, v: str) -> str:
+        cleaned = CONTROL_CHARS_RE.sub("", v).strip()
+        if len(cleaned) < 4:
+            raise ValueError("URL must contain at least 4 characters.")
+        if len(cleaned) > 2000:
+            raise ValueError("URL must not exceed 2000 characters.")
+        return cleaned
+
+
+class ThreatIntelResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    provider: ThreatIntelProviderName
+    status: ThreatIntelLookupStatus
+    isExternalCallMade: bool = False
+    threatMatched: bool = False
+    cached: bool = False
+    checkedAt: str
+    note: LocalizedText
     disclaimer: LocalizedText

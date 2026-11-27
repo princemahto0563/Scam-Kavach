@@ -89,13 +89,16 @@ const CATEGORY_WARNINGS: Record<
 };
 
 /**
- * Strips phone numbers, UPI IDs, long numeric identifiers, and raw suspicious URLs
+ * Strips phone numbers, UPI IDs, OTP/PIN codes, bank/Aadhaar digit runs, and raw suspicious URLs
  * so family alerts never accidentally expose personal info or clickable phishing links.
  */
 export function stripSensitiveEntitiesFromAlertText(text: string): string {
   return text
     .replace(/https?:\/\/[^\s]+/gi, '[link removed]')
-    .replace(/\b[a-z0-9._-]{2,}@[a-z]{2,}\b/gi, '[id removed]')
+    .replace(/\bwww\.[^\s]+/gi, '[link removed]')
+    .replace(/\b[a-z0-9._-]{2,}@[a-z0-9.-]{2,}\b/gi, '[id removed]')
+    .replace(/\b(?:otp|upi\s*pin|mpin|cvv|pin|code)\b(?:\s*(?:is|no\.?|:|=|-))?\s*\d{4,8}\b/gi, '[code removed]')
+    .replace(/\b\d{4,8}\s+(?:is\s+(?:the\s+|your\s+)?)?(?:otp|upi\s*pin|mpin|cvv|pin|code)\b/gi, '[code removed]')
     .replace(/(?:\+?\d[\d\s-]{8,}\d)/g, '[number removed]')
     .trim();
 }

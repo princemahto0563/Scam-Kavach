@@ -5,6 +5,7 @@ from app.core.domain_intel import DomainValidationError, RdapRateLimiter, run_do
 from app.core.ml_classifier import MlEngine
 from app.core.ocr_scanner import MAX_UPLOAD_BYTES, OcrUploadError, process_screenshot_in_memory
 from app.core.pipeline import run_analysis_pipeline
+from app.core.reputation import query_optional_threat_intel
 from app.core.sandbox_inspector import run_sandbox_inspection
 from app.db.history_store import HistoryStore
 from app.schemas.scan import (
@@ -19,6 +20,8 @@ from app.schemas.scan import (
     SandboxInspectResponse,
     ScanRequest,
     ScanResult,
+    ThreatIntelRequest,
+    ThreatIntelResponse,
 )
 
 ocr_rate_limiter = RdapRateLimiter(max_requests=15, window_seconds=60)
@@ -153,3 +156,23 @@ async def inspect_static_sandbox_page(
         )
 
     return await run_sandbox_inspection(raw_url=payload.url)
+
+
+@router.post("/threat-intel", response_model=ThreatIntelResponse)
+async def check_optional_threat_intel(
+    payload: ThreatIntelRequest,
+    request: Request,
+    settings: Settings = Depends(get_settings),
+) -> ThreatIntelResponse:
+    """
+    Strictly opt-in external threat intelligence adapter (Google Safe Browsing / VirusTotal).
+    Requires explicit userConsent=True and server-side API credentials; never called automatically.
+    """
+    client_key = request.client.host if request.client else "local"
+    return await query_optional_threat_intel(
+        raw_url=payload.url,
+        provider_name=payload.provider,
+        user_consent=payload.userConsent,
+        settings=settings,
+        client_key=client_key,
+    )

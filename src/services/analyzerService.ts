@@ -115,7 +115,7 @@ const PHRASE_RULES: PhraseRule[] = [
   {
     id: 'upi-pin-collect-trap',
     pattern:
-      /\b(?:approve (?:the )?upi collect request|enter (?:your )?upi pin|upi pin[^.]{0,30}receive money|to receive money|upi pin daalein|paise paane ke liye(?: upi)? pin)\b|(?:UPI\s*पिन|यूपीआई\s*पिन)\s*(?:डालें|दर्ज\s*करें|दबाएं)|(?:कलेक्ट\s*रिक्वेस्ट\s*(?:स्वीकार|अप्रूव)\s*करें)|(?:रिफंड|कैशबैक|पैसे)\s*(?:पाने|प्राप्त\s*करने)\s*के\s*लिए\s*(?:पिन|QR)/giu,
+      /(?<!never )(?<!do not )(?<!don't )\b(?:approve (?:the )?(?:upi )?collect request|collect request accept[^.]{0,30}pin|enter (?:the |your )?upi pin|upi pin enter karo|upi pin[^.]{0,30}(?:receive money|paise lene)|to receive money|upi pin daalein|paise (?:paane|lene) ke liye(?: upi)? pin)\b|(?:UPI\s*पिन|यूपीआई\s*पिन)\s*(?:डालें|दर्ज\s*करें|दबाएं)|(?:कलेक्ट\s*रिक्वेस्ट\s*(?:स्वीकार|अप्रूव)\s*करें)|(?:रिफंड|कैशबैक|पैसे)\s*(?:पाने|प्राप्त\s*करने)\s*के\s*लिए\s*(?:पिन|QR)/giu,
     category: 'payment_trap',
     categoryLabel: { en: 'Suspicious Payment Request', hi: 'संदिग्ध भुगतान जाल' },
     severity: 'high',
@@ -136,7 +136,7 @@ const PHRASE_RULES: PhraseRule[] = [
   {
     id: 'otp-credential-ask',
     pattern:
-      /\b(?:verify otp|share otp|enter otp|send otp|pan kyc|expired pan kyc|aadhaar(?: card)?|cvv|otp bhejo|otp share karo|kyc update karo)\b|(?:OTP|ओटीपी|पैन|PAN|आधार|केवाईसी|KYC)\s*(?:साझा\s*करें|बताएं|दर्ज\s*करें|भेजें|अपडेट\s*करें|सत्यापित\s*करें)|(?:आधार\s*कॉपी\s*भेजें|केवाईसी\s*अधूरी\s*है)/giu,
+      /(?<!never )(?<!do not )(?<!don't )(?<!not )\b(?:(?:verify|share|enter|send) (?:the |your )?(?:\d{1,2}[- ]digit )?otp(?:\s+code)?|otp bhejo|otp share karo)\b|\b(?:pan kyc|expired pan kyc|aadhaar(?: card)?|cvv|kyc update karo)\b|(?:OTP|ओटीपी|पैन|PAN|आधार|केवाईसी|KYC)\s*(?:साझा\s*करें|बताएं|दर्ज\s*करें|भेजें|अपडेट\s*करें|सत्यापित\s*करें)|(?:आधार\s*कॉपी\s*भेजें|केवाईसी\s*अधूरी\s*है)/giu,
     category: 'otp_request',
     categoryLabel: { en: 'OTP / KYC Credential Request', hi: 'OTP / KYC जानकारी की मांग' },
     severity: 'high',

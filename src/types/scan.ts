@@ -97,6 +97,26 @@ export interface MlClassificationStatus {
 
 export type AnalysisSource = 'backend' | 'local_fallback';
 
+export type EvidenceAgreementStatus =
+  | 'aligned'
+  | 'mixed_evidence'
+  | 'ml_unavailable'
+  | 'unsupported_script'
+  | 'partial_ml';
+
+export type ConfidenceLevel = 'high' | 'medium' | 'low' | 'unavailable';
+
+export interface EvidenceAssessment {
+  status: EvidenceAgreementStatus;
+  requiresFurtherVerification: boolean;
+  ruleSignal: RiskLevel;
+  mlSignal?: RiskLevel | null;
+  mlConfidenceLevel: ConfidenceLevel;
+  headline: LocalizedText;
+  explanation: LocalizedText;
+  disagreeingSignals: LocalizedText[];
+}
+
 export interface ScanResult {
   id: string;
   timestamp: string;
@@ -115,6 +135,7 @@ export interface ScanResult {
   supportingSignals: LocalizedText[];
   recommendedActions?: LocalizedText[];
   mlStatus: MlClassificationStatus;
+  evidenceAssessment?: EvidenceAssessment | null;
   isDemoRecord?: boolean;
   analysisSource?: AnalysisSource;
 }

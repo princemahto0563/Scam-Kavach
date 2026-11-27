@@ -115,8 +115,15 @@ function renderResult(result) {
   el.errorCard.classList.add('hidden');
   el.resultCard.classList.remove('hidden');
 
-  el.verdictBadge.textContent = result.verdict;
-  el.verdictBadge.className = `verdict-badge verdict-${result.verdict}`;
+  const hideGreenSafeOnMixed = result.isMixedEvidence && result.verdict === 'SAFE';
+  el.verdictBadge.textContent = hideGreenSafeOnMixed
+    ? currentLanguage === 'hi'
+      ? 'मिश्रित संकेत · पुष्टि'
+      : 'MIXED EVIDENCE'
+    : result.verdict;
+  el.verdictBadge.className = `verdict-badge verdict-${
+    hideGreenSafeOnMixed ? 'SUSPICIOUS' : result.verdict
+  }`;
   el.scoreValue.textContent = String(result.riskScore);
   el.categoryLine.textContent = `${copy.categoryLabel}: ${result.category} · ${copy.rulesLabel}: ${result.ruleCount}`;
   el.summaryText.textContent = result.summary;
@@ -124,11 +131,13 @@ function renderResult(result) {
   el.warningCallout.classList.add('hidden');
   el.warningCallout.classList.remove('danger', 'suspicious');
   if (result.verdict === 'DANGEROUS') {
-    el.warningCallout.textContent = copy.dangerousWarning;
+    el.warningCallout.textContent = result.mixedEvidenceNote
+      ? `${copy.dangerousWarning} (${result.mixedEvidenceNote})`
+      : copy.dangerousWarning;
     el.warningCallout.classList.remove('hidden');
     el.warningCallout.classList.add('danger');
-  } else if (result.verdict === 'SUSPICIOUS') {
-    el.warningCallout.textContent = copy.suspiciousWarning;
+  } else if (result.verdict === 'SUSPICIOUS' || result.isMixedEvidence) {
+    el.warningCallout.textContent = result.mixedEvidenceNote || copy.suspiciousWarning;
     el.warningCallout.classList.remove('hidden');
     el.warningCallout.classList.add('suspicious');
   }

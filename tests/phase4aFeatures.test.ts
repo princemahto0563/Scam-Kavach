@@ -90,11 +90,14 @@ test('Family Alert generates EN/HI warnings, labels heuristic score, and exclude
   assert.equal(safeAlert.verdict, 'SAFE');
   assert.match(safeAlert.warningParagraph, /REMINDER:/);
 
-  // Verify direct PII scrubber
+  // Verify direct PII scrubber masks phones, UPI IDs, URLs, and labeled OTP/PIN codes while keeping 1930 helpline
   const scrubbed = stripSensitiveEntitiesFromAlertText(
-    'Call +91 9811122233, pay fraud@ybl or visit https://evil.xyz/pay helpline 1930'
+    'Call +91 9811122233, OTP is 482910, 654321 is your OTP, UPI PIN: 1234, pay fraud@ybl or visit https://evil.xyz/pay helpline 1930'
   );
   assert.equal(scrubbed.includes('9811122233'), false);
+  assert.equal(scrubbed.includes('482910'), false);
+  assert.equal(scrubbed.includes('654321'), false);
+  assert.equal(scrubbed.includes('1234'), false);
   assert.equal(scrubbed.includes('fraud@ybl'), false);
   assert.equal(scrubbed.includes('evil.xyz'), false);
   assert.ok(scrubbed.includes('1930'), '4-digit helpline 1930 should stay intact');

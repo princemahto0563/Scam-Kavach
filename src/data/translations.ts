@@ -306,6 +306,11 @@ export const translations = {
     },
     signalsHeading: { en: 'Supporting Signals', hi: 'प्रमुख संकेत' },
     unverifiedOffline: { en: 'UNVERIFIED · OFFLINE', hi: 'असत्यापित · ऑफ़लाइन' },
+    mixedEvidenceStamp: { en: 'MIXED EVIDENCE · VERIFY', hi: 'मिश्रित संकेत · पुष्टि करें' },
+    mixedEvidenceBanner: {
+      en: 'MIXED EVIDENCE — FURTHER VERIFICATION RECOMMENDED',
+      hi: 'मिश्रित संकेत — आगे की पुष्टि आवश्यक है',
+    },
     offlineSafeWarning: {
       en: 'Backend offline or unreachable: live rules, ML models, and reputation checks did not run. Never treat an unverified result as SAFE.',
       hi: 'बैकएंड ऑफ़लाइन या अनुपलब्ध है: लाइव नियम, ML मॉडल और डोमेन जाँच नहीं चल सकी। अपरीक्षित परिणाम को कभी सुरक्षित (SAFE) न मानें।',
@@ -496,6 +501,23 @@ export const translations = {
     indicatorsLabel: {
       en: 'Top Contributing Indicators',
       hi: 'प्रमुख योगदान देने वाले संकेत',
+    },
+    evidenceSynthesisTitle: {
+      en: 'Signal Agreement & Disagreement Check',
+      hi: 'नियम और ML संकेत तुलना',
+    },
+    disagreementItemsLabel: {
+      en: 'Signals that disagree:',
+      hi: 'असहमत संकेत:',
+    },
+    ruleSignalChip: { en: 'Rules', hi: 'नियम' },
+    mlSignalChip: { en: 'ML Signal', hi: 'ML संकेत' },
+    confidenceLabel: { en: 'ML Confidence', hi: 'ML विश्वास' },
+    confidenceLevels: {
+      high: { en: 'High Margin', hi: 'उच्च अंतर' },
+      medium: { en: 'Moderate Margin', hi: 'मध्यम अंतर' },
+      low: { en: 'Low / Borderline', hi: 'कम / सीमांत' },
+      unavailable: { en: 'Unavailable', hi: 'अनुपलब्ध' },
     },
     noPositiveIndicators: {
       en: 'No individual features strongly pushed this score toward scam.',

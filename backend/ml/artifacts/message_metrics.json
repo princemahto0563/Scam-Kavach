@@ -1,0 +1,115 @@
+{
+  "model_name": "message-word-char-tfidf-logreg",
+  "model_version": "1.0.0",
+  "datasets": [
+    {
+      "name": "UCI SMS Spam Collection (ID 228)",
+      "source_url": "https://archive.ics.uci.edu/dataset/228/sms+spam+collection",
+      "license": "Academic/Research Corpus (UCI ML Repository)",
+      "label_definition": "Ordinary commercial/promotional SMS spam (1) vs ham (0) — not exclusively financial phishing."
+    },
+    {
+      "name": "bolewara/hinglish-scam-text-dataset (deduplicated non-UCI rows)",
+      "source_url": "https://huggingface.co/datasets/bolewara/hinglish-scam-text-dataset",
+      "license": "CC BY 4.0",
+      "label_definition": "Hand-written Indian financial scam / Hinglish fraud & benign messages (only 87 non-UCI rows retained after strict deduplication)."
+    }
+  ],
+  "corpus_stats": {
+    "uci_raw_rows": 5574,
+    "hf_raw_rows": 3787,
+    "hf_unique_rows_added_after_dedup": 87,
+    "total_deduplicated_rows": 5247,
+    "conflicting_rows_removed": 0,
+    "class_distribution": {
+      "benign_ham_0": 4558,
+      "spam_scam_1": 689
+    },
+    "source_breakdown": {
+      "uci_sms_en": 5160,
+      "hf_bolewara_cc_by_4": 87
+    }
+  },
+  "splits": {
+    "random_seed": 42,
+    "train": {
+      "total": 3672,
+      "counts": {
+        "0": 3190,
+        "1": 482
+      }
+    },
+    "validation": {
+      "total": 787,
+      "counts": {
+        "0": 684,
+        "1": 103
+      }
+    },
+    "test": {
+      "total": 788,
+      "counts": {
+        "0": 684,
+        "1": 104
+      }
+    }
+  },
+  "tuning": {
+    "best_C": 1.0,
+    "validation_trials": [
+      {
+        "C": 0.5,
+        "val_f1": 0.95775
+      },
+      {
+        "C": 1.0,
+        "val_f1": 0.96682
+      },
+      {
+        "C": 2.0,
+        "val_f1": 0.96682
+      },
+      {
+        "C": 4.0,
+        "val_f1": 0.96651
+      }
+    ]
+  },
+  "held_out_test_metrics": {
+    "accuracy": 0.9797,
+    "precision": 0.9074,
+    "recall": 0.9423,
+    "f1_score": 0.9245,
+    "confusion_matrix_tn_fp_fn_tp": [
+      [
+        674,
+        10
+      ],
+      [
+        6,
+        98
+      ]
+    ],
+    "batch_inference_ms_per_msg": 0.04729,
+    "sample_false_positives": [
+      "Misplaced your number and was sending texts to your old number. Wondering why i've not heard from you this year. All the best in your mcat. Got this number from my atlanta friends",
+      "Payment of ₹500 received from Rahul for dinner. UPI Reference No: 412398765123.",
+      "Bill payment reminder: Your mobile recharge of ₹299 will expire tomorrow. Recharge anytime at your convenience.",
+      "Total video converter free download type this in google search:)",
+      "Your daily text from me – a favour this time"
+    ],
+    "sample_false_negatives": [
+      "Hi this is Amy, we will be sending you a free phone number in a couple of days, which will give you an access to all the adult parties...",
+      "Would you like to see my XXX pics they are so hot they were nearly banned in the uk!",
+      "INTERFLORA - It's not too late to order Interflora flowers for christmas call 0800 505060 to place your order before Midnight tomorrow.",
+      "Sorry I missed your call let's talk when you have the time. I'm on 07090201529",
+      "Pan card update karein warna aapki ITR reject ho jayegi. Government website par click: pancard-update-2026.in"
+    ]
+  },
+  "artifact": {
+    "filename": "message_pipeline.joblib",
+    "size_bytes": 452720,
+    "sha256": "d0e370d9fbe459ab65d8bde1114ed64c25379ebcce6eeccfb10fbd9b11bb110e"
+  },
+  "limitation_note": "Trained primarily on English SMS spam (UCI) plus only 87 deduplicated non-UCI financial/Hinglish rows, and 0 verified Devanagari Hindi training samples. Ordinary commercial SMS spam is overrepresented relative to modern targeted Indian KYC/UPI phishing, and pure Devanagari text falls outside the trained vocabulary."
+}

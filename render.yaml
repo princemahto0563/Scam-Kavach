@@ -1,0 +1,27 @@
+# Render Blueprint for SCAM KAVACH FastAPI Backend
+# Note: Persistent Disks require at least the `starter` compute plan on Render.
+# If you prefer the `free` plan (ephemeral SQLite resets across restarts),
+# change `plan: starter` to `plan: free` and remove the `disk:` block below.
+services:
+  - type: web
+    name: scam-kavach-api
+    runtime: docker
+    plan: starter
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/v1/health
+    disk:
+      name: scam-kavach-sqlite
+      mountPath: /app/data
+      sizeGB: 1
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: SQLITE_DB_PATH
+        value: /app/data/scam_kavach_history.db
+      - key: ML_ARTIFACTS_DIR
+        value: /app/ml/artifacts
+      - key: CORS_ORIGINS
+        sync: false
+      - key: CORS_ORIGIN_REGEX
+        value: '^chrome-extension://[a-p]{32}$'

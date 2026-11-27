@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Bricolage Grotesque", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+  --font-sans: "Inter", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --color-paper: #FAF7F2;
+  --color-sheet: #FFFFFF;
+  --color-inset: #F1ECE3;
+  --color-ink: #14213D;
+  --color-ink-muted: #475569;
+  --color-rule: #D6CFC2;
+  --color-haldi: #D97706;
+  --color-danger: #B91C1C;
+  --color-suspicious: #B45309;
+  --color-safe: #15803D;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+}
+
+/* Subtle ruled paper margin detail for the answer-sheet reading experience */
+.answer-sheet-lines {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent,
+    transparent 31px,
+    rgba(214, 207, 194, 0.35) 31px,
+    rgba(214, 207, 194, 0.35) 32px
+  );
+}
+
+/* Teacher's brick-red pen underline */
+.red-pen-mark {
+  text-decoration-line: underline;
+  text-decoration-style: wavy;
+  text-decoration-color: #B91C1C;
+  text-decoration-thickness: 1.75px;
+  text-underline-offset: 4px;
+  background-color: rgba(185, 28, 28, 0.08);
+  transition: background-color 150ms ease, box-shadow 150ms ease;
+}
+
+.red-pen-mark:hover,
+.red-pen-mark:focus-visible {
+  background-color: rgba(185, 28, 28, 0.16);
+}
+
+.red-pen-mark-active {
+  background-color: rgba(185, 28, 28, 0.2);
+  box-shadow: 0 0 0 2px rgba(185, 28, 28, 0.35);
+}
+
+/* Restrained rubber stamp texture border */
+.rubber-stamp {
+  border-style: double;
+  border-width: 4px;
+  letter-spacing: 0.08em;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SCAM KAVACH</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="popup-shell">
+      <header class="brand-header">
+        <div class="brand-left">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none" width="22" height="22" xmlns="http://www.w3.org/2000/svg">
+              <path
+                d="M16 3L6 7.5V15.5C6 22.1 10.3 27.6 16 29.5C21.7 27.6 26 22.1 26 15.5V7.5L16 3Z"
+                stroke="#14213D"
+                stroke-width="2.1"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M11.5 16.5L14.7 19.7L21 12.5"
+                stroke="#B91C1C"
+                stroke-width="2.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </div>
+          <div>
+            <h1 class="brand-title">SCAM KAVACH</h1>
+            <p id="tagline-text" class="brand-tagline">Pehle Jaanch. Phir Vishwas.</p>
+          </div>
+        </div>
+        <div class="lang-toggle" role="group" aria-label="Language toggle">
+          <button id="lang-en" type="button" class="lang-btn active" aria-pressed="true">EN</button>
+          <button id="lang-hi" type="button" class="lang-btn" aria-pressed="false">हिंदी</button>
+        </div>
+      </header>
+
+      <section class="privacy-strip" id="privacy-note">
+        Manual check only: reads the active tab URL only after you click.
+      </section>
+
+      <section class="action-card">
+        <button id="check-btn" type="button" class="primary-btn">Check Current Website</button>
+        <p id="idle-hint" class="muted-note">
+          Click above to inspect the current browser tab URL using SCAM KAVACH without saving your browsing history.
+        </p>
+        <div id="checked-url-box" class="url-preview hidden">
+          <span class="url-label">URL:</span>
+          <code id="checked-url-value" class="url-code"></code>
+        </div>
+      </section>
+
+      <section id="result-card" class="result-card hidden" aria-live="polite">
+        <div class="result-top">
+          <span id="verdict-badge" class="verdict-badge">SAFE</span>
+          <span class="score-pill">
+            <span id="score-label">Rule Risk Score</span>: <strong id="score-value">0</strong>/100
+          </span>
+        </div>
+
+        <p id="category-line" class="meta-line"></p>
+        <p id="summary-text" class="summary-text"></p>
+        <div id="warning-callout" class="warning-callout hidden"></div>
+
+        <button id="open-report-btn" type="button" class="secondary-btn">
+          Open Full Investigation Report
+        </button>
+      </section>
+
+      <section id="error-card" class="error-card hidden" role="alert">
+        <h2 id="error-title" class="error-title">Unable to check right now</h2>
+        <p id="error-body" class="error-body"></p>
+      </section>
+
+      <details class="settings-box">
+        <summary id="settings-summary">Backend &amp; App URL Settings</summary>
+        <form id="settings-form" class="settings-form">
+          <label class="field-label" for="api-url-input" id="api-url-label">Backend API Base URL</label>
+          <input
+            id="api-url-input"
+            type="url"
+            placeholder="https://api.example.com"
+            required
+          />
+
+          <label class="field-label" for="web-url-input" id="web-url-label">SCAM KAVACH Web App URL</label>
+          <input
+            id="web-url-input"
+            type="url"
+            placeholder="https://scamkavach.example.com"
+            required
+          />
+
+          <div class="settings-actions">
+            <button id="save-settings-btn" type="submit" class="small-btn primary">Save Settings</button>
+            <button id="reset-settings-btn" type="button" class="small-btn">Reset Defaults</button>
+          </div>
+          <p id="settings-status" class="settings-status" aria-live="polite"></p>
+        </form>
+      </details>
+    </main>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

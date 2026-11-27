@@ -1,0 +1,142 @@
+import React from 'react';
+import { AlertOctagon, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import type { Language, RiskLevel, ScanResult } from '../../types/scan';
+import { pickText, translations } from '../../data/translations';
+
+interface RubberStampVerdictProps {
+  result: ScanResult;
+  language: Language;
+}
+
+const STAMP_THEME: Record<
+  RiskLevel,
+  {
+    stampBorder: string;
+    stampText: string;
+    stampBg: string;
+    barColor: string;
+    icon: React.ElementType;
+  }
+> = {
+  DANGEROUS: {
+    stampBorder: 'border-[#B91C1C]',
+    stampText: 'text-[#B91C1C]',
+    stampBg: 'bg-[#FEF2F2]',
+    barColor: 'bg-[#B91C1C]',
+    icon: AlertOctagon,
+  },
+  SUSPICIOUS: {
+    stampBorder: 'border-[#B45309]',
+    stampText: 'text-[#B45309]',
+    stampBg: 'bg-[#FFFBEB]',
+    barColor: 'bg-[#B45309]',
+    icon: AlertTriangle,
+  },
+  SAFE: {
+    stampBorder: 'border-[#15803D]',
+    stampText: 'text-[#15803D]',
+    stampBg: 'bg-[#F0FDF4]',
+    barColor: 'bg-[#15803D]',
+    icon: CheckCircle2,
+  },
+};
+
+export const RubberStampVerdict: React.FC<RubberStampVerdictProps> = ({ result, language }) => {
+  const isUnverifiedOfflineSafe =
+    result.analysisSource === 'local_fallback' && result.verdict === 'SAFE';
+  const effectiveThemeKey: RiskLevel = isUnverifiedOfflineSafe ? 'SUSPICIOUS' : result.verdict;
+  const theme = STAMP_THEME[effectiveThemeKey];
+  const Icon = theme.icon;
+  const stampLabel = isUnverifiedOfflineSafe
+    ? pickText(translations.verdict.unverifiedOffline, language)
+    : pickText(translations.verdict.labels[result.verdict], language);
+  const displaySummary = isUnverifiedOfflineSafe
+    ? pickText(translations.verdict.offlineSafeWarning, language)
+    : pickText(result.summary, language);
+
+  return (
+    <div className="rounded-lg border border-[#14213D]/25 bg-[#FFFFFF] p-5 shadow-xs">
+      <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+        {/* Tilted Double-Bordered Rubber Stamp */}
+        <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-4">
+          <div
+            role="status"
+            aria-label={stampLabel}
+            className={`rubber-stamp inline-flex shrink-0 -rotate-2 items-center gap-2 rounded-sm px-4 py-2 font-display text-base font-extrabold uppercase sm:text-xl ${theme.stampBorder} ${theme.stampText} ${theme.stampBg}`}
+          >
+            <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+            <span>{stampLabel}</span>
+          </div>
+
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#475569]">
+                {pickText(result.scamCategory, language)}
+              </p>
+              {result.analysisSource === 'local_fallback' ? (
+                <span className="rounded border border-[#B45309]/40 bg-[#FFFBEB] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#B45309]">
+                  {pickText(translations.backendStatus.fallbackStamp, language)}
+                </span>
+              ) : (
+                <span className="rounded border border-[#15803D]/35 bg-[#F0FDF4] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#15803D]">
+                  {pickText(translations.backendStatus.backendStamp, language)}
+                </span>
+              )}
+            </div>
+            <p className="mt-0.5 text-sm leading-relaxed text-[#14213D]">
+              {displaySummary}
+            </p>
+          </div>
+        </div>
+
+        {/* Horizontal Editorial Rule Risk Score Meter (No circular gauge) */}
+        <div className="w-full shrink-0 rounded-md border border-[#D6CFC2] bg-[#FAF7F2] p-3.5 sm:w-60">
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="font-mono text-[11px] font-semibold uppercase tracking-wide text-[#475569]">
+              {pickText(translations.verdict.riskScoreLabel, language)}
+            </span>
+            <span className={`font-mono text-xl font-bold tabular-nums ${theme.stampText}`}>
+              {result.riskScore}
+              <span className="text-xs font-normal text-[#475569]">/100</span>
+            </span>
+          </div>
+          <div
+            className="mt-2 h-2.5 w-full overflow-hidden rounded-xs border border-[#D6CFC2] bg-[#F1ECE3]"
+            role="progressbar"
+            aria-valuenow={result.riskScore}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label={pickText(translations.verdict.riskScoreLabel, language)}
+          >
+            <div
+              className={`h-full transition-all duration-300 ${theme.barColor}`}
+              style={{ width: `${result.riskScore === 0 ? 0 : Math.max(result.riskScore, 4)}%` }}
+            />
+          </div>
+          <p className="mt-1.5 font-mono text-[10px] text-[#475569]">
+            {pickText(translations.verdict.scoreMethodHint, language)}
+          </p>
+        </div>
+      </div>
+
+      {/* Supporting Detection Signals */}
+      <div className="mt-4 border-t border-[#D6CFC2]/70 pt-3">
+        <p className="mb-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#475569]">
+          {pickText(translations.verdict.signalsHeading, language)}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {result.supportingSignals.map((sig, idx) => (
+            <span
+              key={idx}
+              className="rounded border border-[#D6CFC2] bg-[#F1ECE3] px-2.5 py-1 text-xs font-medium text-[#14213D]"
+            >
+              {pickText(sig, language)}
+            </span>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+
+  
+};

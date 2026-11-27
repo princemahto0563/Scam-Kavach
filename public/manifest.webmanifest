@@ -1,0 +1,33 @@
+{
+  "name": "SCAM KAVACH",
+  "short_name": "SCAM KAVACH",
+  "description": "Pehle Jaanch. Phir Vishwas. Explainable Indian scam, phishing URL, screenshot OCR, QR, and keypad-phone safety inspector.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#FAF7F2",
+  "theme_color": "#14213D",
+  "lang": "en",
+  "categories": ["security", "utilities", "education"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

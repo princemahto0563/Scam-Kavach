@@ -1,0 +1,51 @@
+# Dependencies & Environments
+node_modules/
+.venv/
+venv/
+env/
+
+# Production Builds & Temp
+dist/
+build/
+.vite/
+*.tmp
+*.bak
+
+# Environment Secrets & Credentials
+.env
+.env.*
+!.env.example
+!.env.production.example
+!.env.development
+*.pem
+*.key
+*.p12
+*credentials*.json
+*serviceAccount*.json
+.firebase/
+
+# Local Databases & User Scan History
+*.db
+*.sqlite
+*.sqlite3
+*.db-shm
+*.db-wal
+
+# Python & Test Caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Logs & OS Metadata
+*.log
+logs/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+.DS_Store
+Thumbs.db

@@ -211,6 +211,10 @@ export const translations = {
       en: 'Zero-fetch inspection: URL & language rules run alongside FastAPI ML classifiers when connected, without ever opening links.',
       hi: 'जीरो-फ़ेच प्रक्रिया: किसी भी लिंक को खोले बिना डोमेन व भाषा के नियम FastAPI ML मॉडल के साथ चलते हैं।',
     },
+    coldStartHint: {
+      en: 'Backend server may be waking from free-tier sleep — this first check can take 30–60 seconds. Please wait rather than assuming the message is safe.',
+      hi: 'बैकएंड सर्वर फ़्री-टियर स्लीप से जाग रहा हो सकता है — पहली जाँच में 30–60 सेकंड लग सकते हैं। कृपया प्रतीक्षा करें और अधूरी जाँच को सुरक्षित न मानें।',
+    },
     stages: {
       domain: { en: 'Domain Check', hi: 'डोमेन जाँच' },
       language: { en: 'Suspicious Language', hi: 'संदिग्ध भाषा' },
@@ -226,13 +230,37 @@ export const translations = {
       en: 'Checking Backend...',
       hi: 'बैकएंड जाँच...',
     },
+    offlineChip: {
+      en: 'Offline Fallback',
+      hi: 'ऑफ़लाइन फ़ॉलबैक',
+    },
+    coldStartWaitHint: {
+      en: 'Server may be waking from Render Free inactivity sleep (~30–60s). Please wait—never assume unverified content is safe.',
+      hi: 'सर्वर फ़्री-टियर स्लीप से जाग रहा हो सकता है (~30–60 सेकंड)। कृपया प्रतीक्षा करें—असत्यापित सामग्री को सुरक्षित न मानें।',
+    },
+    wakingTitle: {
+      en: 'Connecting to Hosted Backend (Cold Start May Take 30–60s)...',
+      hi: 'होस्ट किए गए बैकएंड से जुड़ रहे हैं (स्लीप से जागने में 30–60 सेकंड लग सकते हैं)...',
+    },
+    wakingBody: {
+      en: 'On free cloud hosting, an idle backend sleeps between visits. Do not treat unverified links as SAFE while the backend starts up.',
+      hi: 'फ़्री क्लाउड होस्टिंग पर निष्क्रिय सर्वर कुछ समय बाद स्लीप मोड में चला जाता है। बैकएंड चालू होने तक किसी भी असत्यापित लिंक को सुरक्षित न मानें।',
+    },
+    sqliteDegradedTitle: {
+      en: 'Temporary History Storage Unavailable (SQLite Offline)',
+      hi: 'अस्थायी इतिहास संग्रह अनुपलब्ध (SQLite ऑफ़लाइन)',
+    },
+    sqliteDegradedBody: {
+      en: 'Rule and ML analysis still run, while session history saving is currently unavailable on the server. Never assume failed history requests mean a message is safe.',
+      hi: 'नियम और ML जाँच अभी भी सक्रिय हैं, लेकिन सर्वर पर सत्र इतिहास सहेजना फ़िलहाल उपलब्ध नहीं है। इतिहास त्रुटि का अर्थ सुरक्षित होना नहीं है।',
+    },
     offlineTitle: {
-      en: 'Backend API Unavailable — Using Local Fallback Rules',
-      hi: 'बैकएंड API उपलब्ध नहीं — स्थानीय नियम फ़ॉलबैक सक्रिय',
+      en: 'Backend API Unavailable — Using Local Fallback Rules (Never Assume Safe)',
+      hi: 'बैकएंड API उपलब्ध नहीं — स्थानीय नियम फ़ॉलबैक सक्रिय (सुरक्षित न मानें)',
     },
     offlineBody: {
-      en: 'Could not reach the FastAPI server. Deterministic rules are running safely in your browser, but ML classifiers and SQLite history sync are offline.',
-      hi: 'FastAPI सर्वर से संपर्क नहीं हो सका। सुरक्षा के लिए नियम-आधारित जाँच आपके ब्राउज़र में चल रही है, लेकिन ML मॉडल और SQLite इतिहास अभी ऑफ़लाइन हैं।',
+      en: 'Could not reach the FastAPI server or its history store timed out. Browser rules ran locally, while ML verification remained inactive. Never interpret a timeout, error, or offline scan as SAFE.',
+      hi: 'FastAPI सर्वर से संपर्क नहीं हो सका या अनुरोध समय-सीमा से बाहर हो गया। ब्राउज़र नियम स्थानीय रूप से चले, लेकिन ML सत्यापन नहीं चल सका। किसी भी त्रुटि या ऑफ़लाइन जाँच को सुरक्षित न मानें।',
     },
     retryBtn: { en: 'Retry Connection', hi: 'कनेक्शन पुनः जांचें' },
     retryingBtn: { en: 'Checking...', hi: 'जाँच जारी...' },
@@ -545,6 +573,10 @@ export const translations = {
       en: 'No phishing URL or scam language rules were triggered.',
       hi: 'फ़िशिंग या स्कैम भाषा से जुड़ा कोई भी नियम सक्रिय नहीं हुआ।',
     },
+    noRulesHitFallback: {
+      en: 'No known browser rules matched, yet live ML & backend checks did not run. Never treat an unverified offline fallback as SAFE.',
+      hi: 'ब्राउज़र के ज्ञात नियम सक्रिय नहीं हुए, लेकिन लाइव ML और बैकएंड जाँच नहीं चल सकी। असत्यापित ऑफ़लाइन परिणाम को कभी सुरक्षित (SAFE) न मानें।',
+    },
   },
   nextSteps: {
     title: { en: 'What To Do Next', hi: 'आगे क्या करें (सुरक्षा कदम)' },
@@ -595,8 +627,8 @@ export const translations = {
   history: {
     title: { en: 'Scan History & Category Summary', hi: 'जाँच इतिहास और श्रेणी विवरण' },
     sqliteNotice: {
-      en: 'Saved in the local SCAM KAVACH SQLite database via the FastAPI backend.',
-      hi: 'यह इतिहास FastAPI बैकएंड के माध्यम से स्थानीय SCAM KAVACH SQLite डेटाबेस में सुरक्षित है।',
+      en: 'Stored temporarily in ephemeral backend SQLite for this container session. Records may reset when the free server sleeps, restarts, or redeploys.',
+      hi: 'सक्रिय सर्वर सत्र के दौरान अस्थायी SQLite डेटाबेस में रखा गया। फ़्री सर्वर के स्लीप, रीस्टार्ट या री-डिप्लॉय पर इतिहास रीसेट हो सकता है।',
     },
     fallbackNotice: {
       en: 'Backend unavailable — showing local browser fallback history. Pre-loaded entries are marked as Demo Records.',
@@ -621,8 +653,8 @@ export const translations = {
       hi: 'अभी इतिहास में कोई सहेजी गई जाँच नहीं है',
     },
     emptyHistoryBody: {
-      en: 'Analyze a message or link to store its inspection report in the SQLite history log.',
-      hi: 'SQLite इतिहास में जाँच रिपोर्ट सहेजने के लिए कोई भी संदेश या लिंक जाँचें।',
+      en: 'Analyze a message or link to store a temporary report in this session’s SQLite history log (history clears automatically on free-server restarts).',
+      hi: 'इस सत्र के अस्थायी SQLite इतिहास में जाँच रिपोर्ट देखने के लिए कोई संदेश या लिंक जाँचें (फ़्री सर्वर रीस्टार्ट पर इतिहास अपने-आप साफ़ हो सकता है)।',
     },
     emptyHistoryBtn: { en: 'Go to Analyze', hi: 'संदेश जाँचें' },
     emptyFiltered: {

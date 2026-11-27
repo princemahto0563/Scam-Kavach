@@ -14,9 +14,15 @@ import { RiskBadge } from '../components/common/RiskBadge';
 import { sampleMessages } from '../data/sampleMessages';
 import { pickText, translations } from '../data/translations';
 import { useLanguage } from '../hooks/useLanguage';
+import { useDelayedPending } from '../hooks/useDelayedPending';
 import { useScanHistory } from '../hooks/useScanHistory';
 import { detectInputType } from '../services/analyzerService';
-import { analyzeWithBackendFallback, fetchBackendHealth } from '../services/apiClient';
+import {
+  analyzeWithBackendFallback,
+  fetchBackendHealth,
+  subscribeBackendReachable,
+} from '../services/apiClient';
+import { getColdStartWaitKey, isUnverifiedFallbackResult } from '../utils/historyState';
 import type {
   AppSection,
   BackendConnectionState,
@@ -70,7 +76,6 @@ export const HomePage: React.FC = () => {
     historyError,
     refreshFromBackend,
     queryBackendByVerdict,
-    isDuplicateConsecutiveBackendInput,
     addRecord,
     clearHistory,
     resetDemoData,
@@ -92,11 +97,39 @@ export const HomePage: React.FC = () => {
 
   const [backendState, setBackendState] = useState<BackendConnectionState>('checking');
   const [healthInfo, setHealthInfo] = useState<HealthResponse | null>(null);
+  const [backendFallbackReason, setBackendFallbackReason] = useState<string | null>(null);
   const [isRetryingBackend, setIsRetryingBackend] = useState(false);
 
   const timersRef = useRef<number[]>([]);
   const scanRunIdRef = useRef(0);
   const isScanningRef = useRef(false);
+  const backendStateRef = useRef<BackendConnectionState>('checking');
+
+  const activeWaitKey = getColdStartWaitKey(backendState, isScanning);
+  const showColdStartNotice = useDelayedPending(Boolean(activeWaitKey), 2000);
+
+  useEffect(() => {
+    backendStateRef.current = backendState;
+  }, [backendState]);
+
+  useEffect(() => {
+    return subscribeBackendReachable((url) => {
+      if (backendStateRef.current !== 'online') {
+        backendStateRef.current = 'online';
+        setBackendState('online');
+        setBackendFallbackReason(null);
+        if (!url.includes('/api/v1/health')) {
+          void fetchBackendHealth()
+            .then((info) => {
+              setHealthInfo(info);
+            })
+            .catch(() => {
+              // Ignore transient follow-up errors
+            });
+        }
+      }
+    });
+  }, []);
 
   const clearTimers = () => {
     timersRef.current.forEach((id) => window.clearTimeout(id));
@@ -111,10 +144,12 @@ export const HomePage: React.FC = () => {
   }, []);
 
   const checkBackendHealth = useCallback(async (): Promise<boolean> => {
+    setBackendState('checking');
     try {
       const info = await fetchBackendHealth();
       setHealthInfo(info);
       setBackendState('online');
+      setBackendFallbackReason(null);
       return true;
     } catch {
       setHealthInfo(null);
@@ -130,6 +165,7 @@ export const HomePage: React.FC = () => {
         if (cancelled) return;
         setHealthInfo(info);
         setBackendState('online');
+        setBackendFallbackReason(null);
       })
       .catch(() => {
         if (cancelled) return;
@@ -227,12 +263,11 @@ export const HomePage: React.FC = () => {
       }, 440);
       timersRef.current = [t1, t2];
 
-      const shouldSkipSave = isDuplicateConsecutiveBackendInput(trimmed);
       const apiPromise = analyzeWithBackendFallback({
         input: trimmed,
         language,
         sampleId,
-        saveToHistory: !shouldSkipSave,
+        saveToHistory: true,
       });
       const minAnimPromise = new Promise<void>((resolve) => {
         const doneTimer = window.setTimeout(resolve, 640);
@@ -248,6 +283,7 @@ export const HomePage: React.FC = () => {
         setSelectedAnnotation(outcome.result.annotations[0] ?? null);
         addRecord(outcome.result);
         setBackendState(outcome.backendOnline ? 'online' : 'offline');
+        setBackendFallbackReason(outcome.backendOnline ? null : (outcome.fallbackReason ?? null));
         if (outcome.backendOnline) {
           void refreshFromBackend();
         }
@@ -256,7 +292,7 @@ export const HomePage: React.FC = () => {
         navigateToSection('report');
       });
     },
-    [language, isDuplicateConsecutiveBackendInput, addRecord, refreshFromBackend, navigateToSection]
+    [language, addRecord, refreshFromBackend, navigateToSection]
   );
 
   const handleSelectSample = (sample: SampleMessage) => {
@@ -347,6 +383,48 @@ export const HomePage: React.FC = () => {
         />
 
         <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
+          {/* Free-Tier Cold Start Waiting Notice */}
+          {backendState === 'checking' && showColdStartNotice && (
+            <div
+              role="status"
+              className="mb-5 flex items-start gap-2.5 rounded-lg border border-[#D97706]/45 bg-[#FFFBEB] px-4 py-3 text-xs text-[#14213D]"
+            >
+              <RefreshCw
+                className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-[#B45309]"
+                aria-hidden="true"
+              />
+              <div>
+                <p className="font-bold text-[#14213D]">
+                  {pickText(translations.backendStatus.wakingTitle, language)}
+                </p>
+                <p className="mt-0.5 leading-relaxed text-[#475569]">
+                  {pickText(translations.backendStatus.wakingBody, language)}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* SQLite Ephemeral History Degraded Notice (Backend Online, SQLite Unavailable) */}
+          {backendState === 'online' && healthInfo && !healthInfo.sqliteReady && (
+            <div
+              role="status"
+              className="mb-5 flex items-start gap-2.5 rounded-lg border border-[#B45309]/45 bg-[#FFFBEB] px-4 py-3 text-xs text-[#14213D]"
+            >
+              <AlertTriangle
+                className="mt-0.5 h-4 w-4 shrink-0 text-[#B45309]"
+                aria-hidden="true"
+              />
+              <div>
+                <p className="font-bold text-[#14213D]">
+                  {pickText(translations.backendStatus.sqliteDegradedTitle, language)}
+                </p>
+                <p className="mt-0.5 leading-relaxed text-[#475569]">
+                  {pickText(translations.backendStatus.sqliteDegradedBody, language)}
+                </p>
+              </div>
+            </div>
+          )}
+
           {/* Friendly Backend Unavailable Notice */}
           {backendState === 'offline' && (
             <div
@@ -365,6 +443,11 @@ export const HomePage: React.FC = () => {
                   <p className="mt-0.5 leading-relaxed text-[#475569]">
                     {pickText(translations.backendStatus.offlineBody, language)}
                   </p>
+                  {backendFallbackReason && (
+                    <p className="mt-1 font-mono text-[11px] text-[#92400E]">
+                      {backendFallbackReason}
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -416,6 +499,7 @@ export const HomePage: React.FC = () => {
                     mlUnavailable={
                       backendState === 'offline' || result?.analysisSource === 'local_fallback'
                     }
+                    showColdStartHint={showColdStartNotice}
                     language={language}
                   />
                 )}
@@ -439,7 +523,12 @@ export const HomePage: React.FC = () => {
                       <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#15803D]">
                         {pickText(translations.hero.deskCard.activeScanTitle, language)}
                       </span>
-                      <RiskBadge verdict={result.verdict} language={language} />
+                      <RiskBadge
+                        verdict={result.verdict}
+                        language={language}
+                        unverifiedFallback={result.analysisSource === 'local_fallback'}
+                        unverifiedSafeLabel={isUnverifiedFallbackResult(result)}
+                      />
                     </div>
                     <p className="mt-3 line-clamp-3 text-xs leading-relaxed text-[#475569]">
                       {result.input}
@@ -460,7 +549,7 @@ export const HomePage: React.FC = () => {
                     <h2 className="font-display text-base font-bold text-[#14213D]">
                       {pickText(translations.hero.deskCard.title, language)}
                     </h2>
-                    {backendState === 'online' && (
+                    {backendState === 'online' ? (
                       <span className="inline-flex items-center gap-1 rounded border border-[#15803D]/35 bg-[#F0FDF4] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#15803D]">
                         <Server className="h-3 w-3" aria-hidden="true" />
                         <span>
@@ -468,6 +557,16 @@ export const HomePage: React.FC = () => {
                             ? pickText(translations.backendStatus.onlineTag, language)
                             : 'FastAPI'}
                         </span>
+                      </span>
+                    ) : backendState === 'checking' ? (
+                      <span className="inline-flex items-center gap-1 rounded border border-[#D97706]/40 bg-[#FFFBEB] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#B45309]">
+                        <RefreshCw className="h-3 w-3 animate-spin" aria-hidden="true" />
+                        <span>{pickText(translations.backendStatus.checkingTag, language)}</span>
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 rounded border border-[#B45309]/40 bg-[#FFFBEB] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#B45309]">
+                        <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+                        <span>{pickText(translations.backendStatus.offlineChip, language)}</span>
                       </span>
                     )}
                   </div>

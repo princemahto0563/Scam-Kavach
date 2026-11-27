@@ -194,7 +194,7 @@ test('Extension checkWebsiteUrl calls /api/v1/analyze with saveToHistory=false a
     assert.equal('verdict' in offlineRes, false);
   }
 
-  // Non-200 HTTP error MUST also fail closed
+  // Non-200 HTTP errors (502 / 503 SQLite unavailable) and timeouts MUST fail closed
   const serverErrRes = await checkWebsiteUrl({
     tabUrl: 'https://unknown-site.example/',
     apiBaseUrl: 'https://api.scamkavach.example.com',
@@ -204,6 +204,19 @@ test('Extension checkWebsiteUrl calls /api/v1/analyze with saveToHistory=false a
   assert.equal(serverErrRes.ok, false);
   if (!serverErrRes.ok) {
     assert.equal(serverErrRes.title, 'अभी जाँच नहीं हो सकी');
+    assert.equal('verdict' in serverErrRes, false);
+  }
+
+  const db503Res = await checkWebsiteUrl({
+    tabUrl: 'https://sbi.co.in/',
+    apiBaseUrl: 'https://api.scamkavach.example.com',
+    language: 'en',
+    fetchImpl: (async () =>
+      new Response(JSON.stringify({ detail: 'Database unavailable' }), { status: 503 })) as typeof fetch,
+  });
+  assert.equal(db503Res.ok, false);
+  if (!db503Res.ok) {
+    assert.equal('verdict' in db503Res, false);
   }
 });
 
@@ -219,8 +232,10 @@ test('Production config and UI prevent localhost leakage and misleading offline 
   const renderYaml = fs.readFileSync(path.join(ROOT, 'render.yaml'), 'utf8');
   assert.ok(renderYaml.includes('dockerfilePath: ./backend/Dockerfile'));
   assert.ok(renderYaml.includes('healthCheckPath: /api/v1/health'));
-  assert.ok(renderYaml.includes('mountPath: /app/data'));
-  assert.ok(renderYaml.includes('plan: starter'));
+  assert.ok(renderYaml.includes('plan: free'));
+  assert.equal(/^\s*disk\s*:/m.test(renderYaml), false, 'Free Render blueprint must not declare disk:');
+  assert.equal(renderYaml.includes('mountPath:'), false, 'Free Render blueprint must not declare mountPath');
+  assert.equal(/\bplan\s*:\s*starter\b/i.test(renderYaml), false, 'Paid starter plan must not be configured');
 
   const stampSrc = fs.readFileSync(
     path.join(ROOT, 'src/components/verdict/RubberStampVerdict.tsx'),

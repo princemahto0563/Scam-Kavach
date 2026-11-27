@@ -144,7 +144,7 @@ export async function checkWebsiteUrl({
   apiBaseUrl = DEFAULT_API_BASE_URL,
   language = 'en',
   fetchImpl = fetch,
-  timeoutMs = 12000,
+  timeoutMs = 65000,
 }) {
   const lang = language === 'hi' ? 'hi' : 'en';
   const copy = EXTENSION_COPY[lang];

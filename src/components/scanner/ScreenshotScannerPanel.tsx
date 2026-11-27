@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import type { Language, OcrScanResponse } from '../../types/scan';
 import { pickText, translations } from '../../data/translations';
+import { useDelayedPending } from '../../hooks/useDelayedPending';
 import { ApiClientError, postOcrScreenshot } from '../../services/apiClient';
 
 interface ScreenshotScannerPanelProps {
@@ -48,6 +49,7 @@ export const ScreenshotScannerPanel: React.FC<ScreenshotScannerPanelProps> = ({
   const [editedText, setEditedText] = useState<string>('');
   const [ocrLangMode, setOcrLangMode] = useState<'eng+hin' | 'eng' | 'hin'>('eng+hin');
   const [isExtracting, setIsExtracting] = useState(false);
+  const showOcrWakeHint = useDelayedPending(isExtracting, 2000);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
 
@@ -240,10 +242,17 @@ export const ScreenshotScannerPanel: React.FC<ScreenshotScannerPanelProps> = ({
         <div
           role="status"
           aria-live="polite"
-          className="mt-4 flex items-center gap-2.5 rounded-md border border-[#D97706]/45 bg-[#FFFBEB] px-4 py-3 text-xs font-semibold text-[#14213D]"
+          className="mt-4 space-y-1.5 rounded-md border border-[#D97706]/45 bg-[#FFFBEB] px-4 py-3 text-xs text-[#14213D]"
         >
-          <Loader2 className="h-4 w-4 animate-spin text-[#D97706]" aria-hidden="true" />
-          <span>{pickText(ocrCopy.extractingState, language)}</span>
+          <div className="flex items-center gap-2.5 font-semibold">
+            <Loader2 className="h-4 w-4 animate-spin text-[#D97706]" aria-hidden="true" />
+            <span>{pickText(ocrCopy.extractingState, language)}</span>
+          </div>
+          {showOcrWakeHint && (
+            <p className="leading-relaxed text-[#475569]">
+              {pickText(translations.backendStatus.coldStartWaitHint, language)}
+            </p>
+          )}
         </div>
       )}
 

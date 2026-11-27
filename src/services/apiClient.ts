@@ -28,6 +28,31 @@ const IS_VITE_PROD =
 
 export const DEFAULT_API_BASE_URL = IS_VITE_PROD ? '' : 'http://127.0.0.1:8000';
 
+// Render Free web services spin down after inactivity and can take 30-60s on first request.
+export const COLD_START_REQUEST_TIMEOUT_MS = 65000;
+export const BOUNDED_OCR_TIMEOUT_MS = 65000;
+// History deletion runs from an active session; keep shorter so failed deletes don't hang 65s.
+export const QUICK_MUTATION_TIMEOUT_MS = 20000;
+
+const backendReachableListeners = new Set<(url: string) => void>();
+
+export function subscribeBackendReachable(listener: (url: string) => void): () => void {
+  backendReachableListeners.add(listener);
+  return () => {
+    backendReachableListeners.delete(listener);
+  };
+}
+
+function notifyBackendReachable(url: string): void {
+  for (const listener of backendReachableListeners) {
+    try {
+      listener(url);
+    } catch {
+      // Listener errors must never break API responses
+    }
+  }
+}
+
 export class ApiClientError extends Error {
   readonly kind: 'timeout' | 'network' | 'http' | 'invalid_response';
   readonly status?: number;
@@ -369,7 +394,9 @@ async function fetchJsonWithTimeout<T>(
     }
 
     try {
-      return (await response.json()) as T;
+      const parsed = (await response.json()) as T;
+      notifyBackendReachable(url);
+      return parsed;
     } catch {
       throw new ApiClientError('invalid_response', 'Backend returned invalid JSON.');
     }
@@ -398,7 +425,7 @@ export async function fetchBackendHealth(options: ApiCallOptions = {}): Promise<
       method: 'GET',
       headers: { Accept: 'application/json' },
     },
-    options.timeoutMs ?? 4000,
+    options.timeoutMs ?? COLD_START_REQUEST_TIMEOUT_MS,
     fetchImpl
   );
 
@@ -439,7 +466,7 @@ export async function postAnalyzeToBackend(
       },
       body: JSON.stringify(payload),
     },
-    options.timeoutMs ?? 10000,
+    options.timeoutMs ?? COLD_START_REQUEST_TIMEOUT_MS,
     fetchImpl
   );
 
@@ -464,7 +491,7 @@ export async function fetchHistoryFromBackend(
       method: 'GET',
       headers: { Accept: 'application/json' },
     },
-    options.timeoutMs ?? 6000,
+    options.timeoutMs ?? COLD_START_REQUEST_TIMEOUT_MS,
     fetchImpl
   );
 
@@ -491,7 +518,7 @@ export async function clearBackendHistory(
       method: 'DELETE',
       headers: { Accept: 'application/json' },
     },
-    options.timeoutMs ?? 6000,
+    options.timeoutMs ?? QUICK_MUTATION_TIMEOUT_MS,
     fetchImpl
   );
 
@@ -560,8 +587,25 @@ export function buildLocalFallbackScanResult(request: ScanRequest): ScanResult {
           },
         };
 
+  const wasRuleSafe = base.verdict === 'SAFE';
+
   return {
     ...base,
+    // Never return SAFE when backend analysis failed, timed out, or hit a database error.
+    verdict: wasRuleSafe ? 'SUSPICIOUS' : base.verdict,
+    scamCategoryKey: wasRuleSafe ? 'unverified_offline' : base.scamCategoryKey,
+    scamCategory: wasRuleSafe
+      ? {
+          en: 'Unverified · Backend Unavailable',
+          hi: 'असत्यापित · बैकएंड अनुपलब्ध',
+        }
+      : base.scamCategory,
+    summary: wasRuleSafe
+      ? {
+          en: 'Backend verification did not complete (offline, timed out, or database unavailable). Browser rules found no known trigger, yet unverified content must never be treated as SAFE.',
+          hi: 'बैकएंड सत्यापन पूरा नहीं हो सका (ऑफ़लाइन, टाइमआउट या डेटाबेस त्रुटि)। ब्राउज़र नियमों में कोई ज्ञात संकेत नहीं मिला, फिर भी असत्यापित सामग्री को कभी सुरक्षित (SAFE) न मानें।',
+        }
+      : base.summary,
     scoreType: 'heuristic_rule_score',
     analysisSource: 'local_fallback',
     evidenceAssessment: {
@@ -686,7 +730,7 @@ export async function postDomainIntel(
       },
       body: JSON.stringify({ domainOrUrl }),
     },
-    options.timeoutMs ?? 9000,
+    options.timeoutMs ?? COLD_START_REQUEST_TIMEOUT_MS,
     fetchImpl
   );
 
@@ -765,7 +809,7 @@ export async function postOcrScreenshot(
       },
       body: form,
     },
-    options.timeoutMs ?? 15000,
+    options.timeoutMs ?? BOUNDED_OCR_TIMEOUT_MS,
     fetchImpl
   );
 
@@ -851,7 +895,7 @@ export async function postSandboxInspect(
       },
       body: JSON.stringify({ url }),
     },
-    options.timeoutMs ?? 12000,
+    options.timeoutMs ?? COLD_START_REQUEST_TIMEOUT_MS,
     fetchImpl
   );
 
@@ -900,7 +944,7 @@ export async function postFeaturePhoneSms(
       },
       body: JSON.stringify({ message, language }),
     },
-    options.timeoutMs ?? 8000,
+    options.timeoutMs ?? COLD_START_REQUEST_TIMEOUT_MS,
     fetchImpl
   );
 
@@ -947,7 +991,7 @@ export async function fetchIvrMenu(
       method: 'GET',
       headers: { Accept: 'application/json' },
     },
-    options.timeoutMs ?? 5000,
+    options.timeoutMs ?? COLD_START_REQUEST_TIMEOUT_MS,
     fetchImpl
   );
   return validateIvrMenuResponse(raw);
@@ -987,7 +1031,7 @@ export async function fetchIvrOptionDetail(
       method: 'GET',
       headers: { Accept: 'application/json' },
     },
-    options.timeoutMs ?? 5000,
+    options.timeoutMs ?? COLD_START_REQUEST_TIMEOUT_MS,
     fetchImpl
   );
   return validateIvrOptionDetailResponse(raw);

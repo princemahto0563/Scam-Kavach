@@ -17,6 +17,7 @@ import type {
   Language,
 } from '../../types/scan';
 import { pickText, translations } from '../../data/translations';
+import { useDelayedPending } from '../../hooks/useDelayedPending';
 import {
   ApiClientError,
   fetchIvrMenu,
@@ -75,6 +76,8 @@ export const FeaturePhoneSection: React.FC<FeaturePhoneSectionProps> = ({ langua
 
   const activeIvrKey = `${language}-${selectedDigit}`;
   const isLoadingIvr = !ivrError && loadedIvrKey !== activeIvrKey;
+  const showSmsWakeHint = useDelayedPending(isCheckingSms, 2000);
+  const showIvrWakeHint = useDelayedPending(isLoadingIvr, 2000);
 
   useEffect(() => {
     let cancelled = false;
@@ -271,6 +274,12 @@ export const FeaturePhoneSection: React.FC<FeaturePhoneSectionProps> = ({ langua
             </div>
           </div>
 
+          {isCheckingSms && showSmsWakeHint && (
+            <p className="rounded border border-[#D97706]/45 bg-[#FFFBEB] px-3 py-2 text-xs text-[#14213D]">
+              {pickText(translations.backendStatus.coldStartWaitHint, language)}
+            </p>
+          )}
+
           {smsError && (
             <div
               role="alert"
@@ -407,7 +416,14 @@ export const FeaturePhoneSection: React.FC<FeaturePhoneSectionProps> = ({ langua
           )}
 
           {isLoadingIvr && (
-            <p className="text-xs text-[#475569]">{pickText(fp.ivrLoadingText, language)}</p>
+            <div className="space-y-1.5">
+              <p className="text-xs text-[#475569]">{pickText(fp.ivrLoadingText, language)}</p>
+              {showIvrWakeHint && (
+                <p className="rounded border border-[#D97706]/45 bg-[#FFFBEB] px-3 py-2 text-xs text-[#14213D]">
+                  {pickText(translations.backendStatus.coldStartWaitHint, language)}
+                </p>
+              )}
+            </div>
           )}
 
           {ivrError && (

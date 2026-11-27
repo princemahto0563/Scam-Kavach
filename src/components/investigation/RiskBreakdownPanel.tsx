@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import type { Language, MlSubModelResult, MlSubModelStatus, ScanResult } from '../../types/scan';
 import { pickText, translations } from '../../data/translations';
+import { getNoRulesCalloutTone, isUnverifiedFallbackResult } from '../../utils/historyState';
 import { RiskBadge } from '../common/RiskBadge';
 
 interface RiskBreakdownPanelProps {
@@ -171,6 +172,7 @@ const MlClassifierCard: React.FC<SubModelCardProps> = ({
 
 export const RiskBreakdownPanel: React.FC<RiskBreakdownPanelProps> = ({ result, language }) => {
   const isFallback = result.analysisSource === 'local_fallback';
+  const noRulesTone = getNoRulesCalloutTone(isFallback);
   const urlSubModel = getEffectiveSubModel(
     result.mlStatus.urlModel,
     'url-tfidf-lexical-logreg',
@@ -312,14 +314,33 @@ export const RiskBreakdownPanel: React.FC<RiskBreakdownPanelProps> = ({ result, 
                 {result.riskScore}
                 <span className="text-xs font-normal text-[#475569]">/100</span>
               </span>
-              <RiskBadge verdict={result.verdict} language={language} />
+              <RiskBadge
+                verdict={result.evidenceAssessment?.ruleSignal ?? result.verdict}
+                language={language}
+                unverifiedFallback={isFallback}
+                unverifiedSafeLabel={isUnverifiedFallbackResult(result)}
+              />
             </div>
           </div>
 
           {result.ruleHits.length === 0 ? (
-            <div className="flex items-start gap-2 rounded border border-[#15803D]/30 bg-[#F0FDF4]/70 p-3 text-xs leading-relaxed text-[#14213D]">
-              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#15803D]" aria-hidden="true" />
-              <p>{pickText(translations.breakdown.noRulesHit, language)}</p>
+            <div
+              className={`flex items-start gap-2 rounded border p-3 text-xs leading-relaxed text-[#14213D] ${
+                noRulesTone === 'amber'
+                  ? 'border-[#B45309]/45 bg-[#FFFBEB]'
+                  : 'border-[#15803D]/30 bg-[#F0FDF4]/70'
+              }`}
+            >
+              {noRulesTone === 'amber' ? (
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#B45309]" aria-hidden="true" />
+              ) : (
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#15803D]" aria-hidden="true" />
+              )}
+              <p>
+                {noRulesTone === 'amber'
+                  ? pickText(translations.breakdown.noRulesHitFallback, language)
+                  : pickText(translations.breakdown.noRulesHit, language)}
+              </p>
             </div>
           ) : (
             <ul className="space-y-2.5">

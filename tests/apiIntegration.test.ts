@@ -156,7 +156,11 @@ test('Backend failure or timeout degrades cleanly to transparent local determini
     { fetchImpl: errorFetch }
   );
   assert.equal(outcomeHttpError.backendOnline, false);
-  assert.equal(outcomeHttpError.result.verdict, 'SAFE');
+  assert.notEqual(outcomeHttpError.result.verdict, 'SAFE');
+  assert.equal(outcomeHttpError.result.verdict, 'SUSPICIOUS');
+  assert.equal(outcomeHttpError.result.scamCategoryKey, 'unverified_offline');
+  assert.equal(outcomeHttpError.result.evidenceAssessment?.ruleSignal, 'SAFE');
+  assert.equal(outcomeHttpError.result.evidenceAssessment?.requiresFurtherVerification, true);
   assert.equal(outcomeHttpError.result.mlStatus.urlModel?.status, 'unavailable');
   assert.equal(outcomeHttpError.result.mlStatus.messageModel?.status, 'not_applicable');
 
@@ -167,6 +171,65 @@ test('Backend failure or timeout degrades cleanly to transparent local determini
   });
   assert.equal(msgFallback.mlStatus.urlModel?.status, 'not_applicable');
   assert.equal(msgFallback.mlStatus.messageModel?.status, 'unavailable');
+});
+
+test('Timeouts, network failures, and SQLite 503 errors never produce a false SAFE verdict', async () => {
+  // 1. Timeout on a normally safe official domain -> must not return SAFE
+  const hangingFetch: typeof fetch = (_url, init) =>
+    new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => {
+        const abortErr = new Error('Aborted');
+        abortErr.name = 'AbortError';
+        reject(abortErr);
+      });
+    });
+
+  const timeoutOutcome = await analyzeWithBackendFallback(
+    { input: 'https://sbi.co.in', language: 'en' },
+    { timeoutMs: 15, fetchImpl: hangingFetch }
+  );
+  assert.equal(timeoutOutcome.backendOnline, false);
+  assert.notEqual(timeoutOutcome.result.verdict, 'SAFE');
+  assert.equal(timeoutOutcome.result.verdict, 'SUSPICIOUS');
+  assert.match(timeoutOutcome.fallbackReason ?? '', /timed out/i);
+
+  // 2. SQLite 503 unavailable error on a benign message -> controlled fallback, never SAFE
+  const sqlite503Fetch: typeof fetch = async () =>
+    new Response(
+      JSON.stringify({
+        detail:
+          'Scan history database is temporarily unavailable; check could not be saved. Never treat unverified or failed checks as safe.',
+      }),
+      { status: 503, headers: { 'Content-Type': 'application/json' } }
+    );
+
+  const dbErrOutcome = await analyzeWithBackendFallback(
+    { input: 'Hello team, tomorrow meeting is at 10 AM.', language: 'en', saveToHistory: true },
+    { fetchImpl: sqlite503Fetch }
+  );
+  assert.equal(dbErrOutcome.backendOnline, false);
+  assert.notEqual(dbErrOutcome.result.verdict, 'SAFE');
+  assert.equal(dbErrOutcome.result.verdict, 'SUSPICIOUS');
+  assert.match(dbErrOutcome.fallbackReason ?? '', /database is temporarily unavailable/i);
+
+  // 3. History endpoint on SQLite 503 rejects cleanly with HTTP status 503
+  await assert.rejects(
+    fetchHistoryFromBackend({}, { fetchImpl: sqlite503Fetch }),
+    (err: unknown) =>
+      err instanceof Error &&
+      'status' in err &&
+      (err as { status?: number }).status === 503
+  );
+
+  // 4. Fresh empty SQLite database history validates cleanly
+  const emptyHistFetch: typeof fetch = async () =>
+    new Response(JSON.stringify({ total: 0, items: [] }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  const emptyHist = await fetchHistoryFromBackend({}, { fetchImpl: emptyHistFetch });
+  assert.equal(emptyHist.total, 0);
+  assert.deepEqual(emptyHist.items, []);
 });
 
 test('Health, History GET/verdict filter, and History DELETE endpoints validate contracts cleanly', async () => {

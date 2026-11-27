@@ -5,7 +5,16 @@ import {
   clearBackendHistory,
   fetchHistoryFromBackend,
 } from '../services/apiClient.ts';
+import {
+  applyRecordedScanToHistory,
+  isStaleHistoryRequest,
+  reconcileAuthoritativeBackendHistory,
+  transitionHistoryOnBackendFailure,
+  type HistorySourceState,
+} from '../utils/historyState.ts';
 import type { RiskLevel, ScanResult } from '../types/scan.ts';
+
+export type { HistorySourceState };
 
 export const HISTORY_STORAGE_KEY = 'scam_kavach_scan_history_v1';
 const LEGACY_HISTORY_KEYS = ['jaanch_scan_history_v2', 'jaanch_scan_history_v1'];
@@ -76,58 +85,83 @@ export function migrateAndLoadHistory(
   return buildSeedDemoHistory();
 }
 
-export type HistorySourceState = 'loading' | 'backend' | 'local_fallback';
+export interface VerdictQueryOutcome {
+  ok: boolean;
+  items: ScanResult[];
+  error?: string;
+}
 
 export function useScanHistory() {
   const [history, setHistory] = useState<ScanResult[]>([]);
   const [historySource, setHistorySource] = useState<HistorySourceState>('loading');
   const [isLoadingHistory, setIsLoadingHistory] = useState<boolean>(true);
   const [historyError, setHistoryError] = useState<string | null>(null);
-  const loadedFallbackOnceRef = useRef(false);
+  const requestSeqRef = useRef(0);
+  const historySourceRef = useRef<HistorySourceState>('loading');
 
-  const loadLocalFallbackHistory = useCallback(() => {
+  const getFallbackHistoryItems = useCallback((): ScanResult[] => {
     if (typeof window === 'undefined') {
-      setHistory(buildSeedDemoHistory());
-      setHistorySource('local_fallback');
-      return;
+      return buildSeedDemoHistory();
     }
-    setHistory(migrateAndLoadHistory(window.localStorage));
-    setHistorySource('local_fallback');
-    loadedFallbackOnceRef.current = true;
+    return migrateAndLoadHistory(window.localStorage);
   }, []);
 
+  const commitTransition = useCallback(
+    (next: { history: ScanResult[]; historySource: HistorySourceState; historyError: string | null }) => {
+      historySourceRef.current = next.historySource;
+      setHistory(next.history);
+      setHistorySource(next.historySource);
+      setHistoryError(next.historyError);
+    },
+    []
+  );
+
   const refreshFromBackend = useCallback(async (): Promise<boolean> => {
+    const reqId = ++requestSeqRef.current;
     setIsLoadingHistory(true);
     try {
       const data = await fetchHistoryFromBackend({ limit: 100 });
-      setHistory(data.items);
-      setHistorySource('backend');
-      setHistoryError(null);
+      if (isStaleHistoryRequest(reqId, requestSeqRef.current)) {
+        return false;
+      }
+      commitTransition(reconcileAuthoritativeBackendHistory(data.items));
       return true;
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Unable to fetch SQLite scan history';
-      setHistoryError(msg);
-      if (!loadedFallbackOnceRef.current) {
-        loadLocalFallbackHistory();
+      if (isStaleHistoryRequest(reqId, requestSeqRef.current)) {
+        return false;
       }
+      const msg = err instanceof Error ? err.message : 'Unable to fetch SQLite scan history';
+      commitTransition(transitionHistoryOnBackendFailure(msg, getFallbackHistoryItems()));
       return false;
     } finally {
-      setIsLoadingHistory(false);
+      if (!isStaleHistoryRequest(reqId, requestSeqRef.current)) {
+        setIsLoadingHistory(false);
+      }
     }
-  }, [loadLocalFallbackHistory]);
+  }, [commitTransition, getFallbackHistoryItems]);
 
   const queryBackendByVerdict = useCallback(
-    async (verdict?: RiskLevel): Promise<ScanResult[] | null> => {
+    async (verdict?: RiskLevel): Promise<VerdictQueryOutcome> => {
+      const reqId = ++requestSeqRef.current;
       try {
         const data = await fetchHistoryFromBackend({ verdict, limit: 100 });
+        if (isStaleHistoryRequest(reqId, requestSeqRef.current)) {
+          return { ok: false, items: [], error: 'Superseded by a newer history request.' };
+        }
+        historySourceRef.current = 'backend';
         setHistorySource('backend');
         setHistoryError(null);
         if (!verdict) {
-          setHistory(data.items);
+          setHistory(reconcileAuthoritativeBackendHistory(data.items).history);
         }
-        return data.items;
-      } catch {
-        return null;
+        return { ok: true, items: data.items };
+      } catch (err) {
+        if (isStaleHistoryRequest(reqId, requestSeqRef.current)) {
+          return { ok: false, items: [], error: 'Superseded by a newer history request.' };
+        }
+        const msg = err instanceof Error ? err.message : 'Unable to query scan history by verdict.';
+        setHistoryError(msg);
+        return { ok: false, items: [], error: msg };
       }
     },
     []
@@ -135,23 +169,19 @@ export function useScanHistory() {
 
   useEffect(() => {
     let cancelled = false;
+    const reqId = ++requestSeqRef.current;
     fetchHistoryFromBackend({ limit: 100 })
       .then((data) => {
-        if (cancelled) return;
-        setHistory(data.items);
-        setHistorySource('backend');
-        setHistoryError(null);
+        if (cancelled || isStaleHistoryRequest(reqId, requestSeqRef.current)) return;
+        commitTransition(reconcileAuthoritativeBackendHistory(data.items));
       })
       .catch((err) => {
-        if (cancelled) return;
+        if (cancelled || isStaleHistoryRequest(reqId, requestSeqRef.current)) return;
         const msg = err instanceof Error ? err.message : 'Unable to fetch SQLite scan history';
-        setHistoryError(msg);
-        if (!loadedFallbackOnceRef.current) {
-          loadLocalFallbackHistory();
-        }
+        commitTransition(transitionHistoryOnBackendFailure(msg, getFallbackHistoryItems()));
       })
       .finally(() => {
-        if (!cancelled) {
+        if (!cancelled && !isStaleHistoryRequest(reqId, requestSeqRef.current)) {
           setIsLoadingHistory(false);
         }
       });
@@ -159,7 +189,7 @@ export function useScanHistory() {
     return () => {
       cancelled = true;
     };
-  }, [loadLocalFallbackHistory]);
+  }, [commitTransition, getFallbackHistoryItems]);
 
   // Keep offline localStorage updated only when operating in offline fallback mode
   useEffect(() => {
@@ -171,63 +201,33 @@ export function useScanHistory() {
     }
   }, [history, historySource]);
 
-  const isDuplicateConsecutiveBackendInput = useCallback(
-    (rawInput: string): boolean => {
-      if (historySource !== 'backend') return false;
-      const normalizedCandidate = rawInput.normalize('NFC').trim();
-      const latestBackend = history.find(
-        (item) => item.analysisSource === 'backend' && !item.isDemoRecord
-      );
-      return latestBackend ? latestBackend.input === normalizedCandidate : false;
-    },
-    [history, historySource]
-  );
-
-  const addRecord = useCallback(
-    (record: ScanResult) => {
-      if (record.analysisSource === 'backend') {
-        setHistorySource('backend');
-        setHistoryError(null);
-        setHistory((prev) => {
-          // Drop any fallback placeholder for the same input or same ID
-          const withoutDup = prev.filter(
-            (item) =>
-              item.id !== record.id &&
-              !(item.analysisSource === 'local_fallback' && item.input === record.input) &&
-              !(
-                prev[0]?.id === item.id &&
-                item.analysisSource === 'backend' &&
-                item.input === record.input
-              )
-          );
-          return [record, ...withoutDup].slice(0, 50);
-        });
-        return;
-      }
-
-      // Offline fallback recording
-      setHistorySource((curr) => (curr === 'backend' ? curr : 'local_fallback'));
-      setHistory((prev) => {
-        const withoutSameTopFallback = prev.filter(
-          (item, idx) =>
-            item.id !== record.id &&
-            !(idx === 0 && item.analysisSource === 'local_fallback' && item.input === record.input)
-        );
-        return [record, ...withoutSameTopFallback].slice(0, 25);
-      });
-    },
-    []
-  );
+  const addRecord = useCallback((record: ScanResult) => {
+    requestSeqRef.current += 1;
+    const nextSource: HistorySourceState =
+      record.analysisSource === 'backend' ? 'backend' : 'local_fallback';
+    historySourceRef.current = nextSource;
+    setHistorySource(nextSource);
+    if (nextSource === 'backend') {
+      setHistoryError(null);
+    }
+    setHistory((prev) => applyRecordedScanToHistory(prev, record).history);
+  }, []);
 
   const clearHistory = useCallback(async () => {
+    const reqId = ++requestSeqRef.current;
     setHistoryError(null);
     try {
       await clearBackendHistory();
-      setHistory([]);
-      setHistorySource('backend');
+      if (isStaleHistoryRequest(reqId, requestSeqRef.current)) {
+        return false;
+      }
+      commitTransition(reconcileAuthoritativeBackendHistory([]));
       return true;
     } catch (err) {
-      if (historySource === 'local_fallback') {
+      if (isStaleHistoryRequest(reqId, requestSeqRef.current)) {
+        return false;
+      }
+      if (historySourceRef.current === 'local_fallback') {
         setHistory((prev) => {
           const demosOnly = prev.filter((item) => item.isDemoRecord);
           return demosOnly.length > 0 ? demosOnly : buildSeedDemoHistory();
@@ -239,12 +239,16 @@ export function useScanHistory() {
       );
       return false;
     }
-  }, [historySource]);
+  }, [commitTransition]);
 
   const resetDemoData = useCallback(() => {
-    setHistory(buildSeedDemoHistory());
-    setHistorySource('local_fallback');
-  }, []);
+    requestSeqRef.current += 1;
+    commitTransition({
+      history: buildSeedDemoHistory(),
+      historySource: 'local_fallback',
+      historyError: null,
+    });
+  }, [commitTransition]);
 
   return {
     history,
@@ -253,7 +257,6 @@ export function useScanHistory() {
     historyError,
     refreshFromBackend,
     queryBackendByVerdict,
-    isDuplicateConsecutiveBackendInput,
     addRecord,
     clearHistory,
     resetDemoData,

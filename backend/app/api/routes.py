@@ -7,7 +7,7 @@ from app.core.ocr_scanner import MAX_UPLOAD_BYTES, OcrUploadError, process_scree
 from app.core.pipeline import run_analysis_pipeline
 from app.core.reputation import query_optional_threat_intel
 from app.core.sandbox_inspector import run_sandbox_inspection
-from app.db.history_store import HistoryStore
+from app.db.history_store import HistoryStorageError, HistoryStore
 from app.schemas.scan import (
     DomainIntelRequest,
     DomainIntelResponse,
@@ -44,14 +44,15 @@ def health_check(
     store: HistoryStore = Depends(get_history_store),
     ml_engine: MlEngine = Depends(get_ml_engine),
 ) -> HealthResponse:
+    sqlite_ready, history_count = store.check_health()
     return HealthResponse(
         status="ok",
         service=settings.app_name,
         version=settings.app_version,
         ruleEngine="active",
         mlStatus=ml_engine.health_status,  # type: ignore[arg-type]
-        sqliteReady=True,
-        storedHistoryCount=store.count_scans(),
+        sqliteReady=sqlite_ready,
+        storedHistoryCount=history_count,
         zeroFetchPolicy="enforced",
     )
 
@@ -62,9 +63,22 @@ def analyze_message(
     store: HistoryStore = Depends(get_history_store),
     ml_engine: MlEngine = Depends(get_ml_engine),
 ) -> ScanResult:
-    result = run_analysis_pipeline(payload, ml_engine=ml_engine)
+    try:
+        result = run_analysis_pipeline(payload, ml_engine=ml_engine)
+    except Exception as exc:
+        raise HTTPException(
+            status_code=500,
+            detail="Analysis could not complete safely; never treat unverified content as safe.",
+        ) from exc
+
     if payload.saveToHistory:
-        store.save_scan(result)
+        try:
+            store.save_scan(result)
+        except HistoryStorageError as exc:
+            raise HTTPException(
+                status_code=503,
+                detail="Scan history database is temporarily unavailable; check could not be saved. Never treat unverified or failed checks as safe.",
+            ) from exc
     return result
 
 
@@ -74,13 +88,25 @@ def list_history(
     limit: int = Query(default=25, ge=1, le=100),
     store: HistoryStore = Depends(get_history_store),
 ) -> HistoryResponse:
-    items = store.list_scans(verdict=verdict, limit=limit)
+    try:
+        items = store.list_scans(verdict=verdict, limit=limit)
+    except HistoryStorageError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Scan history database is temporarily unavailable. Verify messages manually and never assume unverified links are safe.",
+        ) from exc
     return HistoryResponse(total=len(items), items=items)
 
 
 @router.delete("/history")
 def clear_history(store: HistoryStore = Depends(get_history_store)) -> dict[str, int]:
-    deleted = store.clear_scans()
+    try:
+        deleted = store.clear_scans()
+    except HistoryStorageError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Scan history database is temporarily unavailable; history could not be cleared.",
+        ) from exc
     return {"deleted": deleted}
 
 

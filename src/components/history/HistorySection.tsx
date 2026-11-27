@@ -1,8 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import { BarChart3, Eye, FileSearch, RefreshCw, RotateCcw, Trash2 } from 'lucide-react';
 import type { Language, RiskLevel, ScanResult } from '../../types/scan';
-import type { HistorySourceState } from '../../hooks/useScanHistory';
+import type { HistorySourceState, VerdictQueryOutcome } from '../../hooks/useScanHistory';
 import { pickText, translations } from '../../data/translations';
+import {
+  filterHistoryRecords,
+  getEffectiveDisplayVerdict,
+  isUnverifiedFallbackResult,
+} from '../../utils/historyState';
 import { SectionHeading } from '../common/SectionHeading';
 import { RiskBadge } from '../common/RiskBadge';
 
@@ -16,7 +21,7 @@ interface HistorySectionProps {
   onClearHistory: () => void;
   onResetDemoData: () => void;
   onRefreshHistory: () => void;
-  onQueryVerdict?: (verdict?: RiskLevel) => Promise<ScanResult[] | null>;
+  onQueryVerdict?: (verdict?: RiskLevel) => Promise<VerdictQueryOutcome>;
   onGoToAnalyze: () => void;
 }
 
@@ -39,20 +44,43 @@ export const HistorySection: React.FC<HistorySectionProps> = ({
     snapshot: ScanResult[];
     items: ScanResult[];
   } | null>(null);
+  const [verdictFilterError, setVerdictFilterError] = useState<{
+    filter: 'ALL' | RiskLevel;
+    snapshot: ScanResult[];
+    message: string;
+  } | null>(null);
 
   const handleSelectFilter = async (status: 'ALL' | RiskLevel) => {
     setFilter(status);
+    setVerdictFilterError(null);
     if (historySource === 'backend' && onQueryVerdict) {
-      const remoteItems = await onQueryVerdict(status === 'ALL' ? undefined : status);
-      if (remoteItems) {
-        setServerFiltered({ filter: status, snapshot: history, items: remoteItems });
-        return;
+      const outcome = await onQueryVerdict(status === 'ALL' ? undefined : status);
+      if (outcome.ok) {
+        setServerFiltered({ filter: status, snapshot: history, items: outcome.items });
+      } else {
+        setServerFiltered(null);
+        setVerdictFilterError({
+          filter: status,
+          snapshot: history,
+          message: outcome.error ?? 'Unable to query filtered history from backend.',
+        });
       }
+      return;
     }
     setServerFiltered(null);
   };
 
+  const activeFilterError =
+    verdictFilterError &&
+    verdictFilterError.filter === filter &&
+    verdictFilterError.snapshot === history
+      ? verdictFilterError.message
+      : null;
+
   const filtered = useMemo(() => {
+    if (historySource === 'backend' && activeFilterError) {
+      return [];
+    }
     if (
       historySource === 'backend' &&
       serverFiltered &&
@@ -61,14 +89,14 @@ export const HistorySection: React.FC<HistorySectionProps> = ({
     ) {
       return serverFiltered.items;
     }
-    if (filter === 'ALL') return history;
-    return history.filter((item) => item.verdict === filter);
-  }, [history, historySource, filter, serverFiltered]);
+    return filterHistoryRecords(history, filter);
+  }, [history, historySource, filter, serverFiltered, activeFilterError]);
 
   const categorySummary = useMemo(() => {
     const counts = new Map<string, { label: string; count: number; verdict: RiskLevel }>();
     for (const item of history) {
       const label = pickText(item.scamCategory, language);
+      const effectiveVerdict = getEffectiveDisplayVerdict(item);
       const existing = counts.get(item.scamCategoryKey);
       if (existing) {
         existing.count += 1;
@@ -76,7 +104,7 @@ export const HistorySection: React.FC<HistorySectionProps> = ({
         counts.set(item.scamCategoryKey, {
           label,
           count: 1,
-          verdict: item.verdict,
+          verdict: effectiveVerdict,
         });
       }
     }
@@ -146,14 +174,16 @@ export const HistorySection: React.FC<HistorySectionProps> = ({
         }
       />
 
-      {historyError && (
+      {(activeFilterError || historyError) && (
         <p
           role="alert"
           className="mb-4 rounded border border-[#B45309]/40 bg-[#FFFBEB] px-3.5 py-2 text-xs text-[#14213D]"
         >
-          {historySource === 'backend'
-            ? historyError
-            : pickText(translations.backendStatus.offlineTitle, language)}
+          {activeFilterError
+            ? activeFilterError
+            : historySource === 'backend'
+              ? historyError
+              : `${pickText(translations.backendStatus.offlineTitle, language)} (${historyError})`}
         </p>
       )}
 
@@ -253,6 +283,10 @@ export const HistorySection: React.FC<HistorySectionProps> = ({
                 <span>{pickText(translations.history.emptyHistoryBtn, language)}</span>
               </button>
             </div>
+          ) : activeFilterError ? (
+            <p className="rounded border border-[#B45309]/45 bg-[#FFFBEB] p-4 text-center text-xs font-medium text-[#14213D]">
+              {activeFilterError}
+            </p>
           ) : filtered.length === 0 ? (
             <p className="rounded border border-dashed border-[#D6CFC2] bg-[#FAF7F2] p-4 text-center text-sm text-[#475569]">
               {pickText(translations.history.emptyFiltered, language)}
@@ -279,7 +313,12 @@ export const HistorySection: React.FC<HistorySectionProps> = ({
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <RiskBadge verdict={item.verdict} language={language} />
+                        <RiskBadge
+                          verdict={item.verdict}
+                          language={language}
+                          unverifiedFallback={item.analysisSource === 'local_fallback'}
+                          unverifiedSafeLabel={isUnverifiedFallbackResult(item)}
+                        />
                         <span className="rounded border border-[#D6CFC2] bg-[#FFFFFF] px-2 py-0.5 text-[11px] font-semibold text-[#14213D]">
                           {pickText(item.scamCategory, language)}
                         </span>

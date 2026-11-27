@@ -23,7 +23,7 @@ from app.core.url_analyzer import (
     TYPOSQUAT_TARGETS,
     _levenshtein,
 )
-from app.db.history_store import HistoryStore
+from app.db.history_store import HistoryStorageError, HistoryStore
 from app.schemas.scan import (
     DiffToken,
     DomainIntelResponse,
@@ -699,7 +699,10 @@ async def _resolve_rdap_base_for_domain(
         return STATIC_RDAP_SERVERS[root_tld], True
 
     now_iso = now_dt.isoformat().replace("+00:00", "Z")
-    cached_bootstrap = store.get_bootstrap_cache("iana_dns", now_iso)
+    try:
+        cached_bootstrap = store.get_bootstrap_cache("iana_dns", now_iso)
+    except HistoryStorageError:
+        cached_bootstrap = None
     bootstrap_map: dict[str, str] | None = None
 
     if cached_bootstrap:
@@ -730,7 +733,10 @@ async def _resolve_rdap_base_for_domain(
                 if parsed_map:
                     bootstrap_map = parsed_map
                     exp = (now_dt + timedelta(seconds=BOOTSTRAP_TTL_SECONDS)).isoformat().replace("+00:00", "Z")
-                    store.set_bootstrap_cache("iana_dns", json.dumps(parsed_map), now_iso, exp)
+                    try:
+                        store.set_bootstrap_cache("iana_dns", json.dumps(parsed_map), now_iso, exp)
+                    except HistoryStorageError:
+                        pass
         except Exception:
             bootstrap_map = None
 
@@ -756,7 +762,10 @@ async def lookup_rdap_domain(
     now_dt = datetime.now(timezone.utc)
     now_iso = now_dt.isoformat().replace("+00:00", "Z")
 
-    cached_hit = store.get_rdap_cache(ascii_root, now_iso)
+    try:
+        cached_hit = store.get_rdap_cache(ascii_root, now_iso)
+    except HistoryStorageError:
+        cached_hit = None
     if cached_hit is not None:
         raw_payload, fetched_at = cached_hit
         try:
@@ -828,7 +837,10 @@ async def lookup_rdap_domain(
             ttl = RDAP_UNAVAILABLE_TTL_SECONDS
 
         expires_iso = (now_dt + timedelta(seconds=ttl)).isoformat().replace("+00:00", "Z")
-        store.set_rdap_cache(ascii_root, result.status, result.model_dump_json(), now_iso, expires_iso)
+        try:
+            store.set_rdap_cache(ascii_root, result.status, result.model_dump_json(), now_iso, expires_iso)
+        except HistoryStorageError:
+            pass
         return result
 
     except httpx.TimeoutException:
@@ -842,7 +854,10 @@ async def lookup_rdap_domain(
             ),
         )
         expires_iso = (now_dt + timedelta(seconds=RDAP_TRANSIENT_TTL_SECONDS)).isoformat().replace("+00:00", "Z")
-        store.set_rdap_cache(ascii_root, result.status, result.model_dump_json(), now_iso, expires_iso)
+        try:
+            store.set_rdap_cache(ascii_root, result.status, result.model_dump_json(), now_iso, expires_iso)
+        except HistoryStorageError:
+            pass
         return result
 
     except Exception:
@@ -856,7 +871,10 @@ async def lookup_rdap_domain(
             ),
         )
         expires_iso = (now_dt + timedelta(seconds=RDAP_UNAVAILABLE_TTL_SECONDS)).isoformat().replace("+00:00", "Z")
-        store.set_rdap_cache(ascii_root, result.status, result.model_dump_json(), now_iso, expires_iso)
+        try:
+            store.set_rdap_cache(ascii_root, result.status, result.model_dump_json(), now_iso, expires_iso)
+        except HistoryStorageError:
+            pass
         return result
 
     finally:

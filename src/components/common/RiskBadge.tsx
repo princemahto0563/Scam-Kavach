@@ -7,6 +7,8 @@ interface RiskBadgeProps {
   verdict: RiskLevel;
   language: Language;
   className?: string;
+  unverifiedFallback?: boolean;
+  unverifiedSafeLabel?: boolean;
 }
 
 const VERDICT_STYLES: Record<
@@ -30,9 +32,21 @@ const VERDICT_STYLES: Record<
   },
 };
 
-export const RiskBadge: React.FC<RiskBadgeProps> = ({ verdict, language, className = '' }) => {
-  const { icon: Icon, classes } = VERDICT_STYLES[verdict];
-  const label = pickText(translations.verdict.labels[verdict], language);
+export const RiskBadge: React.FC<RiskBadgeProps> = ({
+  verdict,
+  language,
+  className = '',
+  unverifiedFallback = false,
+  unverifiedSafeLabel = false,
+}) => {
+  const showUnverifiedOffline =
+    (unverifiedFallback && verdict === 'SAFE') ||
+    (unverifiedSafeLabel && verdict !== 'DANGEROUS');
+  const effectiveKey: RiskLevel = showUnverifiedOffline ? 'SUSPICIOUS' : verdict;
+  const { icon: Icon, classes } = VERDICT_STYLES[effectiveKey];
+  const label = showUnverifiedOffline
+    ? pickText(translations.verdict.unverifiedOffline, language)
+    : pickText(translations.verdict.labels[verdict], language);
 
   return (
     <span

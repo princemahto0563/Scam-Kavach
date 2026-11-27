@@ -43,7 +43,10 @@ const STAMP_THEME: Record<
 
 export const RubberStampVerdict: React.FC<RubberStampVerdictProps> = ({ result, language }) => {
   const isUnverifiedOfflineSafe =
-    result.analysisSource === 'local_fallback' && result.verdict === 'SAFE';
+    (result.analysisSource === 'local_fallback' && result.verdict === 'SAFE') ||
+    (result.analysisSource === 'local_fallback' &&
+      result.verdict === 'SUSPICIOUS' &&
+      result.evidenceAssessment?.ruleSignal === 'SAFE');
   const isMixedEvidence = result.evidenceAssessment?.status === 'mixed_evidence';
   const isMixedEvidenceSafe = !isUnverifiedOfflineSafe && isMixedEvidence && result.verdict === 'SAFE';
 

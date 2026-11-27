@@ -80,6 +80,12 @@ const CATEGORY_WARNINGS: Record<
     actionEn: 'Never share OTP, UPI PIN, or passwords, and confirm requests with a trusted official channel.',
     actionHi: 'OTP, UPI PIN या पासवर्ड कभी साझा न करें और किसी भी अनुरोध की आधिकारिक चैनल से पुष्टि करें।',
   },
+  unverified_offline: {
+    en: 'CAUTION: Automated backend verification was unavailable or timed out. Never assume an unverified message or link is safe before confirming through official channels.',
+    hi: 'सावधानी: बैकएंड जाँच उपलब्ध नहीं हो सकी या समय-सीमा समाप्त हुई। आधिकारिक माध्यम से पुष्टि किए बिना किसी भी असत्यापित संदेश या लिंक को सुरक्षित न मानें।',
+    actionEn: 'Wait for live verification or check independently through the organization’s official website or helpline.',
+    actionHi: 'लाइव जाँच की प्रतीक्षा करें या संबंधित संस्था की आधिकारिक वेबसाइट व हेल्पलाइन से स्वतंत्र पुष्टि करें।',
+  },
   safe_general: {
     en: 'REMINDER: Local automated rules found no strong scam markers in this text, yet unexpected money or OTP requests should always be verified independently.',
     hi: 'सूचना: प्रारंभिक नियम जाँच में कोई बड़ा स्कैम संकेत नहीं मिला, फिर भी पैसे या OTP से जुड़े किसी भी अनजान अनुरोध की अलग से पुष्टि अवश्य करें।',
@@ -104,25 +110,39 @@ export function stripSensitiveEntitiesFromAlertText(text: string): string {
 }
 
 export function buildFamilyAlertData(result: ScanResult, language: Language): FamilyAlertData {
-  const category = pickText(result.scamCategory, language);
+  const isOfflineUnverifiedSafe =
+    result.analysisSource === 'local_fallback' && result.verdict === 'SAFE';
+  const effectiveVerdict: ScanResult['verdict'] = isOfflineUnverifiedSafe
+    ? 'SUSPICIOUS'
+    : result.verdict;
+  const category = isOfflineUnverifiedSafe
+    ? language === 'hi'
+      ? 'असत्यापित · बैकएंड अनुपलब्ध'
+      : 'Unverified · Backend Unavailable'
+    : pickText(result.scamCategory, language);
   const verdictLabel =
-    result.verdict === 'DANGEROUS'
+    isOfflineUnverifiedSafe || result.scamCategoryKey === 'unverified_offline'
       ? language === 'hi'
-        ? 'खतरनाक (DANGEROUS)'
-        : 'DANGEROUS'
-      : result.verdict === 'SUSPICIOUS'
+        ? 'असत्यापित · ऑफ़लाइन'
+        : 'UNVERIFIED · OFFLINE'
+      : effectiveVerdict === 'DANGEROUS'
         ? language === 'hi'
-          ? 'संदिग्ध (SUSPICIOUS)'
-          : 'SUSPICIOUS'
-        : language === 'hi'
-          ? 'कम जोखिम (SAFE — सतर्क रहें)'
-          : 'SAFE (Stay Alert)';
+          ? 'खतरनाक (DANGEROUS)'
+          : 'DANGEROUS'
+        : effectiveVerdict === 'SUSPICIOUS'
+          ? language === 'hi'
+            ? 'संदिग्ध (SUSPICIOUS)'
+            : 'SUSPICIOUS'
+          : language === 'hi'
+            ? 'कम जोखिम (SAFE — सतर्क रहें)'
+            : 'SAFE (Stay Alert)';
 
-  const template =
-    CATEGORY_WARNINGS[result.scamCategoryKey] ??
-    (result.verdict === 'SAFE'
-      ? CATEGORY_WARNINGS.safe_general
-      : CATEGORY_WARNINGS.suspicious_general);
+  const template = isOfflineUnverifiedSafe
+    ? CATEGORY_WARNINGS.unverified_offline
+    : (CATEGORY_WARNINGS[result.scamCategoryKey] ??
+      (effectiveVerdict === 'SAFE'
+        ? CATEGORY_WARNINGS.safe_general
+        : CATEGORY_WARNINGS.suspicious_general));
 
   const sanitizedSignalTitles = result.ruleHits
     .slice(0, 2)
@@ -189,7 +209,7 @@ export function buildFamilyAlertData(result: ScanResult, language: Language): Fa
     language,
     headerBrand: 'SCAM KAVACH',
     tagline,
-    verdict: result.verdict,
+    verdict: effectiveVerdict,
     verdictLabel,
     riskScore: result.riskScore,
     heuristicScoreLine,

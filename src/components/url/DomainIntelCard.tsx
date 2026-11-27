@@ -15,6 +15,7 @@ import type {
   UrlAnatomy,
 } from '../../types/scan';
 import { pickText, translations } from '../../data/translations';
+import { useDelayedPending } from '../../hooks/useDelayedPending';
 import { postDomainIntel } from '../../services/apiClient';
 
 interface DomainIntelCardProps {
@@ -46,6 +47,7 @@ export const DomainIntelCard: React.FC<DomainIntelCardProps> = ({
 }) => {
   const [intel, setIntel] = useState<DomainIntelResponse | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const showWakeHint = useDelayedPending(isLoading, 2000);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const di = translations.urlAnatomy.domainIntel;
@@ -119,6 +121,12 @@ export const DomainIntelCard: React.FC<DomainIntelCardProps> = ({
           </span>
         </button>
       </div>
+
+      {isLoading && showWakeHint && (
+        <p className="mt-3 rounded border border-[#D97706]/45 bg-[#FFFBEB] px-3 py-2 text-xs text-[#14213D]">
+          {pickText(translations.backendStatus.coldStartWaitHint, language)}
+        </p>
+      )}
 
       {errorMsg && (
         <div

@@ -1,19 +1,14 @@
-# Render Blueprint for SCAM KAVACH FastAPI Backend
-# Note: Persistent Disks require at least the `starter` compute plan on Render.
-# If you prefer the `free` plan (ephemeral SQLite resets across restarts),
-# change `plan: starter` to `plan: free` and remove the `disk:` block below.
+# Render Blueprint for SCAM KAVACH FastAPI Backend (Free Web Service)
+# Ephemeral storage: Render Free services do not support Persistent Disks;
+# SQLite scan history and RDAP cache reset on container restart, sleep/wake, or redeploy.
 services:
   - type: web
     name: scam-kavach-api
     runtime: docker
-    plan: starter
+    plan: free
     dockerfilePath: ./backend/Dockerfile
     dockerContext: ./backend
     healthCheckPath: /api/v1/health
-    disk:
-      name: scam-kavach-sqlite
-      mountPath: /app/data
-      sizeGB: 1
     envVars:
       - key: APP_ENV
         value: production

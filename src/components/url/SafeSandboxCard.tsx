@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import type { Language, SandboxInspectResponse, UrlAnatomy } from '../../types/scan';
 import { pickText, translations } from '../../data/translations';
+import { useDelayedPending } from '../../hooks/useDelayedPending';
 import { ApiClientError, postSandboxInspect } from '../../services/apiClient';
 import { RiskBadge } from '../common/RiskBadge';
 
@@ -33,6 +34,7 @@ export const SafeSandboxCard: React.FC<SafeSandboxCardProps> = ({
 }) => {
   const [result, setResult] = useState<SandboxInspectResponse | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const showWakeHint = useDelayedPending(isLoading, 2000);
   const [clientError, setClientError] = useState<string | null>(null);
 
   const sb = translations.urlAnatomy.sandbox;
@@ -110,6 +112,12 @@ export const SafeSandboxCard: React.FC<SafeSandboxCardProps> = ({
           </span>
         </button>
       </div>
+
+      {isLoading && showWakeHint && (
+        <p className="mt-3 rounded border border-[#D97706]/45 bg-[#FFFBEB] px-3 py-2 text-xs text-[#14213D]">
+          {pickText(translations.backendStatus.coldStartWaitHint, language)}
+        </p>
+      )}
 
       {clientError && (
         <div

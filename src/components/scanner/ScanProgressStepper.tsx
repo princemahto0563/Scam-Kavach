@@ -7,6 +7,7 @@ interface ScanProgressStepperProps {
   isScanning: boolean;
   currentStage: number; // 0 = idle/done, 1 = Domain, 2 = Language, 3 = ML
   mlUnavailable?: boolean;
+  showColdStartHint?: boolean;
   language: Language;
 }
 
@@ -14,6 +15,7 @@ export const ScanProgressStepper: React.FC<ScanProgressStepperProps> = ({
   isScanning,
   currentStage,
   mlUnavailable = false,
+  showColdStartHint = false,
   language,
 }) => {
   const stages = [
@@ -108,6 +110,11 @@ export const ScanProgressStepper: React.FC<ScanProgressStepperProps> = ({
       <p className="mt-3 text-xs leading-relaxed text-[#475569]">
         {pickText(translations.stepper.notice, language)}
       </p>
+      {isScanning && showColdStartHint && (
+        <p className="mt-2 rounded border border-[#D97706]/40 bg-[#FFFBEB] px-3 py-2 text-xs font-medium text-[#14213D]">
+          {pickText(translations.stepper.coldStartHint, language)}
+        </p>
+      )}
     </section>
   );
 };

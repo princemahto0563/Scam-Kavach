@@ -16,19 +16,20 @@ This guide covers independent production hosting for the **SCAM KAVACH PWA Front
 
 ## 2. Backend Hosting & Persistent Storage (`backend/Dockerfile`)
 
-### SQLite Persistence Requirements
-SCAM KAVACH stores user-saved scan history (`scan_history`) and bounded RDAP lookup caches (`rdap_cache`, `rdap_bootstrap_cache`) in SQLite (`SQLITE_DB_PATH`).
+### SQLite Persistence Requirements (Ephemeral on Free Hosting)
+SCAM KAVACH stores temporary session scan history (`scan_history`) and bounded RDAP lookup caches (`rdap_cache`, `rdap_bootstrap_cache`) in SQLite (`SQLITE_DB_PATH`).
 
-- **Container / Stateful VM (Recommended — Render Disk, Fly Volume, Railway Volume, or VPS):**
-  Mount a persistent volume at `/app/data` and set:
+- **Render Free Web Service (Default in [render.yaml](render.yaml)):**
+  Runs Docker without a Persistent Disk. Container storage (`/app/data/scam_kavach_history.db`) is **ephemeral**: restarts, redeploys, or free-tier sleep/wake cycles recreate an empty SQLite database, and previous scan history is not preserved across instances. Free instances also spin down after inactivity (cold starts can take ~30–60 seconds).
+  - **`/api/v1/health` trade-off (`sqliteReady: false` with HTTP `200`):** The health endpoint uses a short `1.0s` SQLite timeout (well under Render's `5s` probe limit) and intentionally keeps returning HTTP `200 OK` (`status: "ok"`, `sqliteReady: false`) if SQLite fails or is corrupted. That keeps stateless endpoints (rule + ML `/api/v1/analyze` with `saveToHistory=false`, Feature Phone SMS, OCR, and Domain Lookalike) live instead of causing Render container restart loops; the trade-off is that Render continues routing traffic while persistent `/api/v1/history` and `saveToHistory=true` calls return HTTP `503` and the frontend visibly shows an ephemeral SQLite unavailable notice.
+- **Optional Future Persistent Hosting (Paid Disk / External Volume):**
+  For durable scan history later, upgrade to a paid compute plan with a persistent volume at `/app/data` (or migrate `HistoryStore` to PostgreSQL) with:
   ```env
   APP_ENV=production
   SQLITE_DB_PATH=/app/data/scam_kavach_history.db
   CORS_ORIGINS=https://your-pwa-domain.example.com
   CORS_ORIGIN_REGEX=^chrome-extension://<your-32-char-extension-id>$
   ```
-- **Ephemeral Containers (e.g., stateless Cloud Run without mounted disk):**
-  Container restarts will reset SQLite scan history and RDAP cache (`SQLITE_DB_PATH`), although stateless `/api/v1/analyze`, `/ocr/scan`, `/sandbox/inspect`, and `/feature-phone/*` endpoints still function cleanly. For durable multi-instance persistence later, attach a persistent disk (or migrate `HistoryStore` to PostgreSQL).
 
 ### Security Defaults in `APP_ENV=production`
 - Interactive Swagger/ReDoc docs (`/docs`, `/redoc`, `/openapi.json`) are disabled automatically.
@@ -38,11 +39,11 @@ SCAM KAVACH stores user-saved scan history (`scan_history`) and bounded RDAP loo
 - Never log raw submitted SMS messages, uploaded screenshots, or API keys.
 
 ### Option A — Deploy Backend to Render (Included [render.yaml](render.yaml))
-1. Initialize Git (`git init && git add . && git commit -m "SCAM KAVACH production release"`) and push this repository to GitHub/GitLab.
+1. Ensure your repository is pushed to GitHub/GitLab.
 2. Sign in to Render (`https://dashboard.render.com`) -> **New +** -> **Blueprint** and authorize your repository.
 3. Render reads [render.yaml](render.yaml):
-   - Builds [backend/Dockerfile](backend/Dockerfile) (`dockerContext: ./backend`, installs `tesseract-ocr-eng` + `tesseract-ocr-hin`, runs [backend/entrypoint.sh](backend/entrypoint.sh) so `/app/data` is writable by non-root `appuser`).
-   - Attaches a 1 GB Persistent Disk (`scam-kavach-sqlite`) at `/app/data` on `plan: starter`. *(If choosing Render's `free` plan instead of `starter`, set `plan: free` and remove the `disk:` block — scan history will be ephemeral across restarts.)*
+   - Uses `plan: free` (`runtime: docker`, builds [backend/Dockerfile](backend/Dockerfile) with `dockerContext: ./backend`, installs `tesseract-ocr-eng` + `tesseract-ocr-hin`, runs [backend/entrypoint.sh](backend/entrypoint.sh) so `/app/data` is writable by non-root `appuser`).
+   - Uses **ephemeral container SQLite** (no persistent disk or paid database attached; history may reset across restarts/sleep/redeploys).
    - Probes `GET /api/v1/health`.
 4. Enter `CORS_ORIGINS` when prompted by the Render Blueprint UI (once Firebase Hosting URL is created, update it cleanly and trigger manual deploy if needed):
    - `APP_ENV=production`

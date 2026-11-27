@@ -1,6 +1,6 @@
 export type Language = 'en' | 'hi';
 
-export type AppSection = 'analyze' | 'report' | 'history' | 'feature_phone' | 'learn';
+export type AppSection = 'analyze' | 'report' | 'history' | 'feature_phone' | 'learn' | 'emergency';
 
 export type RiskLevel = 'SAFE' | 'SUSPICIOUS' | 'DANGEROUS';
 

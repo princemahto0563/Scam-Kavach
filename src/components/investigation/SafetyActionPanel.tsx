@@ -1,14 +1,18 @@
 import React from 'react';
-import { ExternalLink, PhoneCall, ShieldAlert } from 'lucide-react';
+import { ExternalLink, PhoneCall, ShieldAlert, Siren } from 'lucide-react';
 import type { Language } from '../../types/scan';
 import { pickText, translations } from '../../data/translations';
 import { SectionHeading } from '../common/SectionHeading';
 
 interface SafetyActionPanelProps {
   language: Language;
+  onOpenEmergencyMode?: () => void;
 }
 
-export const SafetyActionPanel: React.FC<SafetyActionPanelProps> = ({ language }) => {
+export const SafetyActionPanel: React.FC<SafetyActionPanelProps> = ({
+  language,
+  onOpenEmergencyMode,
+}) => {
   return (
     <section id="safety-next" className="pt-2">
       <SectionHeading
@@ -16,6 +20,38 @@ export const SafetyActionPanel: React.FC<SafetyActionPanelProps> = ({ language }
         title={pickText(translations.nextSteps.title, language)}
         subtitle={pickText(translations.nextSteps.subtitle, language)}
       />
+
+      {onOpenEmergencyMode && (
+        <div className="no-print mb-4 flex flex-col gap-3 rounded-lg border-2 border-[#B91C1C]/45 bg-[#FEF2F2] p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-2.5">
+            <Siren className="mt-0.5 h-5 w-5 shrink-0 text-[#B91C1C]" aria-hidden="true" />
+            <div>
+              <p className="text-sm font-bold text-[#7F1D1D]">
+                {language === 'hi'
+                  ? 'पहले ही लिंक खोल दिया, OTP/PIN डाल दिया या पैसे भेज दिए?'
+                  : 'Already opened the link, shared an OTP/PIN, or sent money?'}
+              </p>
+              <p className="mt-0.5 text-xs text-[#991B1B]">
+                {language === 'hi'
+                  ? 'केवल 3 सवालों के आधार पर तुरंत चरण-दर-चरण सुरक्षा चेकलिस्ट प्राप्त करें।'
+                  : 'Get an immediate 3-question step-by-step response checklist tailored to what happened.'}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onOpenEmergencyMode}
+            className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-2 rounded-md bg-[#B91C1C] px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#991B1B]"
+          >
+            <Siren className="h-4 w-4" aria-hidden="true" />
+            <span>
+              {language === 'hi'
+                ? 'मैंने लिंक खोला या पैसे भेज दिए। अब क्या करूँ?'
+                : 'I clicked or paid. What should I do?'}
+            </span>
+          </button>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {translations.nextSteps.steps.map((step, index) => (

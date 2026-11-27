@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "test": "node --experimental-strip-types --test tests/analyzerService.test.ts tests/apiIntegration.test.ts tests/phase4aFeatures.test.ts tests/phase4bFeatures.test.ts tests/phase4cFeatures.test.ts tests/phase4dFeatures.test.ts tests/featurePhone.test.ts tests/pwaAndExtension.test.ts tests/reliabilityAndUiSafety.test.ts",
+    "test": "node --experimental-strip-types --test tests/analyzerService.test.ts tests/apiIntegration.test.ts tests/phase4aFeatures.test.ts tests/phase4bFeatures.test.ts tests/phase4cFeatures.test.ts tests/phase4dFeatures.test.ts tests/featurePhone.test.ts tests/pwaAndExtension.test.ts tests/reliabilityAndUiSafety.test.ts tests/reportKitAndEmergency.test.ts",
     "preview": "vite preview"
   },
   "dependencies": {

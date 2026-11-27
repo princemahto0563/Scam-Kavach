@@ -74,3 +74,17 @@
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+
+@media print {
+  body {
+    background: #FFFFFF !important;
+  }
+
+  header,
+  aside,
+  nav,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+}

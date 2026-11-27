@@ -21,6 +21,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
     history: pickText(translations.nav.history, language),
     feature_phone: pickText(translations.nav.featurePhone, language),
     learn: pickText(translations.nav.learn, language),
+    emergency: pickText({ en: 'Emergency Mode', hi: 'इमरजेंसी मोड' }, language),
   };
 
   return (

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, ArrowRight, CheckCircle2, RefreshCw, Server } from 'lucide-react';
+import { AlertTriangle, ArrowRight, CheckCircle2, FileText, RefreshCw, Server, Siren } from 'lucide-react';
 import { HeaderBar } from '../components/layout/HeaderBar';
 import { SectionSidebar } from '../components/layout/SectionSidebar';
 import { Footer } from '../components/layout/Footer';
@@ -7,6 +7,7 @@ import { HeroScannerSection } from '../components/scanner/HeroScannerSection';
 import { ScreenshotScannerPanel } from '../components/scanner/ScreenshotScannerPanel';
 import { ScanProgressStepper } from '../components/scanner/ScanProgressStepper';
 import { InvestigationSection } from '../components/investigation/InvestigationSection';
+import { EmergencyModeSection } from '../components/emergency/EmergencyModeSection';
 import { HistorySection } from '../components/history/HistorySection';
 import { AwarenessSection } from '../components/awareness/AwarenessSection';
 import { FeaturePhoneSection } from '../components/featurePhone/FeaturePhoneSection';
@@ -23,10 +24,13 @@ import {
   subscribeBackendReachable,
 } from '../services/apiClient';
 import { getColdStartWaitKey, isUnverifiedFallbackResult } from '../utils/historyState';
+import type { DomainIntelLookupMap, OcrEvidenceContext } from '../utils/reportKit';
 import type {
   AppSection,
   BackendConnectionState,
+  DomainIntelResponse,
   HealthResponse,
+  OcrScanResponse,
   RedPenMatch,
   SampleMessage,
   ScanResult,
@@ -42,6 +46,7 @@ function parseHashSection(): AppSection {
     raw === 'history' ||
     raw === 'feature_phone' ||
     raw === 'learn' ||
+    raw === 'emergency' ||
     raw === 'analyze'
   ) {
     return raw;
@@ -94,6 +99,8 @@ export const HomePage: React.FC = () => {
   const [result, setResult] = useState<ScanResult | null>(null);
   const [selectedAnnotation, setSelectedAnnotation] = useState<RedPenMatch | null>(null);
   const [isMobileSheetOpen, setIsMobileSheetOpen] = useState(false);
+  const [ocrEvidence, setOcrEvidence] = useState<OcrEvidenceContext | null>(null);
+  const [domainIntelByUrl, setDomainIntelByUrl] = useState<DomainIntelLookupMap>({});
 
   const [backendState, setBackendState] = useState<BackendConnectionState>('checking');
   const [healthInfo, setHealthInfo] = useState<HealthResponse | null>(null);
@@ -230,7 +237,7 @@ export const HomePage: React.FC = () => {
   const inputType = detectInputType(input);
 
   const runAnalysis = useCallback(
-    (textToAnalyze: string, sampleId?: string) => {
+    (textToAnalyze: string, sampleId?: string, ocrCtx?: OcrScanResponse) => {
       if (isScanningRef.current) return;
 
       const trimmed = textToAnalyze.trim();
@@ -281,6 +288,8 @@ export const HomePage: React.FC = () => {
         clearTimers();
         setResult(outcome.result);
         setSelectedAnnotation(outcome.result.annotations[0] ?? null);
+        setOcrEvidence(ocrCtx ? { sourceText: trimmed, ocrResult: ocrCtx } : null);
+        setDomainIntelByUrl({});
         addRecord(outcome.result);
         setBackendState(outcome.backendOnline ? 'online' : 'offline');
         setBackendFallbackReason(outcome.backendOnline ? null : (outcome.fallbackReason ?? null));
@@ -356,6 +365,8 @@ export const HomePage: React.FC = () => {
     setActiveSampleId(record.sampleLabel ?? undefined);
     setErrorKey(null);
     setResult(record);
+    setOcrEvidence(null);
+    setDomainIntelByUrl({});
     setSelectedAnnotation(record.annotations[0] ?? null);
     navigateToSection('report');
   };
@@ -490,6 +501,7 @@ export const HomePage: React.FC = () => {
                   onSelectSample={handleSelectSample}
                   autoAnalyzeOnMount={Boolean(pendingInspectUrl)}
                   onAnalyze={() => runAnalysis(input, activeSampleId)}
+                  onOpenEmergencyMode={() => navigateToSection('emergency')}
                 />
 
                 {(isScanning || hasScannedOnce) && (
@@ -507,10 +519,10 @@ export const HomePage: React.FC = () => {
                 <ScreenshotScannerPanel
                   language={language}
                   isScanning={isScanning}
-                  onAnalyzeExtractedText={(extracted) => {
+                  onAnalyzeExtractedText={(extracted, ocrCtx) => {
                     setInput(extracted);
                     setActiveSampleId(undefined);
-                    runAnalysis(extracted);
+                    runAnalysis(extracted, undefined, ocrCtx);
                   }}
                 />
               </div>
@@ -541,6 +553,39 @@ export const HomePage: React.FC = () => {
                       <span>{pickText(translations.hero.deskCard.viewReportBtn, language)}</span>
                       <ArrowRight className="h-3.5 w-3.5 text-[#D97706]" aria-hidden="true" />
                     </button>
+                    <div className="mt-2 grid grid-cols-1 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigateToSection('report');
+                          window.setTimeout(() => {
+                            document
+                              .getElementById('scam-report-kit')
+                              ?.scrollIntoView({ behavior: 'smooth' });
+                          }, 80);
+                        }}
+                        className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-md border border-[#D97706] bg-[#FFFBEB] px-3 py-1.5 text-xs font-bold text-[#14213D] transition-colors hover:bg-[#FEF3C7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D97706]"
+                      >
+                        <FileText className="h-3.5 w-3.5 text-[#B45309]" aria-hidden="true" />
+                        <span>
+                          {language === 'hi'
+                            ? 'इस स्कैम की रिपोर्ट बनाएं'
+                            : 'Generate Scam Report'}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigateToSection('emergency')}
+                        className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-md border border-[#B91C1C]/45 bg-[#FEF2F2] px-3 py-1.5 text-xs font-bold text-[#B91C1C] transition-colors hover:bg-[#FEE2E2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D97706]"
+                      >
+                        <Siren className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>
+                          {language === 'hi'
+                            ? 'मैंने लिंक खोला या पैसे भेज दिए। अब क्या करूँ?'
+                            : 'I clicked or paid. What should I do?'}
+                        </span>
+                      </button>
+                    </div>
                   </div>
                 )}
 
@@ -600,6 +645,8 @@ export const HomePage: React.FC = () => {
               isMobileSheetOpen={isMobileSheetOpen}
               language={language}
               senderLabel={activeSample ? pickText(activeSample.senderLabel, language) : undefined}
+              ocrEvidence={ocrEvidence}
+              domainIntelByUrl={domainIntelByUrl}
               onSelectAnnotation={handleSelectAnnotation}
               onCloseMobileSheet={() => setIsMobileSheetOpen(false)}
               onGoToAnalyze={() => navigateToSection('analyze')}
@@ -611,6 +658,13 @@ export const HomePage: React.FC = () => {
                 setActiveSampleId(undefined);
                 runAnalysis(extractedText);
               }}
+              onDomainIntelLoaded={(rawUrl: string, intel: DomainIntelResponse) => {
+                setDomainIntelByUrl((prev) => ({
+                  ...prev,
+                  [rawUrl]: intel,
+                }));
+              }}
+              onOpenEmergencyMode={() => navigateToSection('emergency')}
             />
           )}
 
@@ -636,6 +690,26 @@ export const HomePage: React.FC = () => {
 
           {activeSection === 'learn' && (
             <AwarenessSection language={language} onLoadSampleById={handleLoadSampleById} />
+          )}
+
+          {activeSection === 'emergency' && (
+            <EmergencyModeSection
+              language={language}
+              activeResult={result}
+              onBackToAnalyze={() => navigateToSection('analyze')}
+              onGoToReportKit={
+                result
+                  ? () => {
+                      navigateToSection('report');
+                      window.setTimeout(() => {
+                        document
+                          .getElementById('scam-report-kit')
+                          ?.scrollIntoView({ behavior: 'smooth' });
+                      }, 80);
+                    }
+                  : undefined
+              }
+            />
           )}
         </main>
       </div>

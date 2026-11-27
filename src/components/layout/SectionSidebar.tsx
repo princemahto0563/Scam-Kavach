@@ -58,6 +58,33 @@ export const SectionSidebar: React.FC<SectionSidebarProps> = ({
       mobileLabel: pickText(translations.nav.mobileLearn, language),
       icon: BookOpen,
     },
+    {
+      id: 'emergency',
+      label: pickText({ en: 'Emergency Help', hi: 'इमरजेंसी मदद' }, language),
+      mobileLabel: pickText({ en: 'SOS', hi: 'मदद' }, language),
+      icon: function EmergencyNavIcon({ className }: { className?: string }) {
+        return (
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className={className}
+            aria-hidden="true"
+          >
+            <path d="M7 18v-6a5 5 0 1 1 10 0v6" />
+            <path d="M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z" />
+            <path d="M21 12h1" />
+            <path d="M18.5 4.5 18 5" />
+            <path d="M2 12h1" />
+            <path d="M12 2v1" />
+            <path d="m4.9 4.9.7.7" />
+          </svg>
+        );
+      },
+    },
   ];
 
   return (
@@ -152,7 +179,7 @@ export const SectionSidebar: React.FC<SectionSidebarProps> = ({
         aria-label="Mobile section navigation"
         className="border-b border-[#D6CFC2] bg-[#F1ECE3]/80 px-3 py-2 lg:hidden"
       >
-        <div className="mx-auto grid max-w-4xl grid-cols-5 gap-1">
+        <div className="mx-auto grid max-w-4xl grid-cols-6 gap-1">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeSection === item.id;
@@ -161,8 +188,9 @@ export const SectionSidebar: React.FC<SectionSidebarProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => onSelectSection(item.id)}
+                aria-label={item.label}
                 aria-current={isActive ? 'page' : undefined}
-                className={`flex min-h-[42px] flex-col items-center justify-center gap-0.5 rounded border px-1.5 py-1.5 text-[11px] leading-tight transition-colors focus-visible:outline-2 focus-visible:outline-[#D97706] sm:flex-row sm:gap-1.5 sm:text-xs ${
+                className={`flex min-h-[44px] min-w-0 flex-col items-center justify-center gap-0.5 rounded border px-1 py-1.5 text-[10.5px] leading-tight transition-colors focus-visible:outline-2 focus-visible:outline-[#D97706] sm:flex-row sm:gap-1.5 sm:px-2 sm:text-xs ${
                   isActive
                     ? 'border-[#14213D] bg-[#FFFFFF] font-semibold text-[#14213D]'
                     : 'border-transparent font-medium text-[#475569] hover:bg-[#FFFFFF]/60'
@@ -172,7 +200,7 @@ export const SectionSidebar: React.FC<SectionSidebarProps> = ({
                   className={`h-3.5 w-3.5 shrink-0 ${isActive ? 'text-[#B91C1C]' : 'text-[#475569]'}`}
                   aria-hidden="true"
                 />
-                <span className="truncate">{item.mobileLabel}</span>
+                <span className="max-w-full truncate">{item.mobileLabel}</span>
               </button>
             );
           })}

@@ -19,7 +19,7 @@ import { ApiClientError, postOcrScreenshot } from '../../services/apiClient';
 interface ScreenshotScannerPanelProps {
   language: Language;
   isScanning: boolean;
-  onAnalyzeExtractedText: (text: string) => void;
+  onAnalyzeExtractedText: (text: string, ocrContext?: OcrScanResponse) => void;
 }
 
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -345,7 +345,7 @@ export const ScreenshotScannerPanel: React.FC<ScreenshotScannerPanelProps> = ({
                 <button
                   type="button"
                   disabled={isExtracting || isScanning || editedText.trim().length < 4}
-                  onClick={() => onAnalyzeExtractedText(editedText)}
+                  onClick={() => onAnalyzeExtractedText(editedText, ocrResult ?? undefined)}
                   className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-md border border-[#14213D] bg-[#14213D] px-4 py-2 text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#1E2E52] disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D97706]"
                 >
                   <FileSearch className="h-4 w-4 text-[#D97706]" aria-hidden="true" />
@@ -439,7 +439,7 @@ export const ScreenshotScannerPanel: React.FC<ScreenshotScannerPanelProps> = ({
                               <button
                                 type="button"
                                 disabled={isScanning}
-                                onClick={() => onAnalyzeExtractedText(targetToAnalyze)}
+                                onClick={() => onAnalyzeExtractedText(targetToAnalyze, ocrResult ?? undefined)}
                                 className="mt-2 inline-flex min-h-[32px] items-center gap-1.5 rounded border border-[#14213D] bg-[#FFFFFF] px-2.5 py-1 text-[11px] font-semibold text-[#14213D] hover:bg-[#F1ECE3] focus-visible:outline-2 focus-visible:outline-[#D97706]"
                               >
                                 <FileSearch className="h-3 w-3 text-[#D97706]" aria-hidden="true" />
@@ -471,7 +471,7 @@ export const ScreenshotScannerPanel: React.FC<ScreenshotScannerPanelProps> = ({
                           <button
                             type="button"
                             disabled={isScanning}
-                            onClick={() => onAnalyzeExtractedText(url)}
+                            onClick={() => onAnalyzeExtractedText(url, ocrResult ?? undefined)}
                             className="shrink-0 rounded border border-[#14213D] bg-[#FAF7F2] px-2 py-0.5 text-[11px] font-semibold text-[#14213D] hover:bg-[#F1ECE3]"
                           >
                             {pickText(ocrCopy.analyzeUrlBtn, language)}

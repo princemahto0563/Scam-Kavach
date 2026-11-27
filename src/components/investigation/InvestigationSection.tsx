@@ -1,6 +1,23 @@
 import React from 'react';
-import { AlertTriangle, ArrowLeft, BookOpenCheck, Lock, RefreshCw } from 'lucide-react';
-import type { Language, RedPenMatch, ScanResult } from '../../types/scan';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  BookOpenCheck,
+  FileText,
+  Lock,
+  RefreshCw,
+  Siren,
+} from 'lucide-react';
+import type {
+  DomainIntelResponse,
+  Language,
+  RedPenMatch,
+  ScanResult,
+} from '../../types/scan';
+import type {
+  DomainIntelLookupMap,
+  OcrEvidenceContext,
+} from '../../utils/reportKit';
 import { pickText, translations } from '../../data/translations';
 import { SectionHeading } from '../common/SectionHeading';
 import { RubberStampVerdict } from '../verdict/RubberStampVerdict';
@@ -10,6 +27,7 @@ import { UrlAnatomyPanel } from '../url/UrlAnatomyPanel';
 import { RiskBreakdownPanel } from './RiskBreakdownPanel';
 import { SafetyActionPanel } from './SafetyActionPanel';
 import { FamilyAlertSection } from '../share/FamilyAlertSection';
+import { ReportKitPanel } from '../reportKit/ReportKitPanel';
 
 interface InvestigationSectionProps {
   result: ScanResult | null;
@@ -17,11 +35,15 @@ interface InvestigationSectionProps {
   isMobileSheetOpen: boolean;
   language: Language;
   senderLabel?: string;
+  ocrEvidence?: OcrEvidenceContext | null;
+  domainIntelByUrl?: DomainIntelLookupMap;
   onSelectAnnotation: (match: RedPenMatch) => void;
   onCloseMobileSheet: () => void;
   onGoToAnalyze: () => void;
   onRerunWithBackend?: () => void;
   onAnalyzeSandboxText?: (text: string) => void;
+  onDomainIntelLoaded?: (rawUrl: string, intel: DomainIntelResponse) => void;
+  onOpenEmergencyMode?: () => void;
 }
 
 export const InvestigationSection: React.FC<InvestigationSectionProps> = ({
@@ -30,11 +52,15 @@ export const InvestigationSection: React.FC<InvestigationSectionProps> = ({
   isMobileSheetOpen,
   language,
   senderLabel,
+  ocrEvidence,
+  domainIntelByUrl,
   onSelectAnnotation,
   onCloseMobileSheet,
   onGoToAnalyze,
   onRerunWithBackend,
   onAnalyzeSandboxText,
+  onDomainIntelLoaded,
+  onOpenEmergencyMode,
 }) => {
   if (!result) {
     return (
@@ -75,7 +101,7 @@ export const InvestigationSection: React.FC<InvestigationSectionProps> = ({
         title={pickText(translations.investigation.sectionTitle, language)}
         subtitle={pickText(translations.investigation.sectionSubtitle, language)}
         rightSlot={
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="no-print flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={onGoToAnalyze}
@@ -87,12 +113,38 @@ export const InvestigationSection: React.FC<InvestigationSectionProps> = ({
             <button
               type="button"
               onClick={() =>
+                document.getElementById('scam-report-kit')?.scrollIntoView({ behavior: 'smooth' })
+              }
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded border border-[#14213D] bg-[#14213D] px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-[#1E2F55] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D97706]"
+            >
+              <FileText className="h-3.5 w-3.5 text-[#D97706]" aria-hidden="true" />
+              <span>
+                {language === 'hi' ? 'इस स्कैम की रिपोर्ट बनाएं' : 'Generate Scam Report'}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() =>
                 document.getElementById('family-alert-share')?.scrollIntoView({ behavior: 'smooth' })
               }
               className="inline-flex min-h-[36px] items-center gap-1.5 rounded border border-[#D97706] bg-[#FFFBEB] px-3 py-1.5 text-xs font-semibold text-[#14213D] transition-colors hover:bg-[#FEF3C7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D97706]"
             >
               <span>{pickText(translations.familyAlert.jumpBtn, language)}</span>
             </button>
+            {onOpenEmergencyMode && (
+              <button
+                type="button"
+                onClick={onOpenEmergencyMode}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded border border-[#B91C1C] bg-[#FEF2F2] px-3 py-1.5 text-xs font-bold text-[#B91C1C] transition-colors hover:bg-[#FEE2E2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D97706]"
+              >
+                <Siren className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>
+                  {language === 'hi'
+                    ? 'मैंने लिंक खोला या पैसे भेज दिए। अब क्या करूँ?'
+                    : 'I clicked or paid. What should I do?'}
+                </span>
+              </button>
+            )}
             <span className="inline-flex min-h-[36px] items-center gap-1.5 rounded border border-[#15803D]/35 bg-[#F0FDF4] px-2.5 py-1 font-mono text-[11px] font-medium text-[#15803D]">
               <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>{pickText(translations.investigation.zeroFetchBadge, language)}</span>
@@ -158,16 +210,30 @@ export const InvestigationSection: React.FC<InvestigationSectionProps> = ({
         urls={result.urlAnatomyList}
         language={language}
         onAnalyzeSandboxText={onAnalyzeSandboxText}
+        onDomainIntelLoaded={onDomainIntelLoaded}
       />
 
       {/* 5 & 6. Rule-Based Risk Breakdown & Pending ML Integration Status */}
       <RiskBreakdownPanel result={result} language={language} />
 
-      {/* 7. Family Alert: One-Tap Share Warning Card */}
-      <FamilyAlertSection key={result.id} result={result} language={language} />
+      {/* 7. Report Kit / Evidence Pack (Local Browser PDF & Complaint Draft) */}
+      <ReportKitPanel
+        key={result.id}
+        result={result}
+        language={language}
+        ocrEvidence={ocrEvidence}
+        domainIntelByUrl={domainIntelByUrl}
+        onOpenEmergencyMode={onOpenEmergencyMode}
+      />
 
-      {/* 8. Recommended Safety Next Steps & Official Reporting Channels */}
-      <SafetyActionPanel language={language} />
+      {/* 8. Family Alert: One-Tap Share Warning Card */}
+      <FamilyAlertSection key={`family-${result.id}`} result={result} language={language} />
+
+      {/* 9. Recommended Safety Next Steps & Official Reporting Channels */}
+      <SafetyActionPanel
+        language={language}
+        onOpenEmergencyMode={onOpenEmergencyMode}
+      />
     </section>
   );
 };

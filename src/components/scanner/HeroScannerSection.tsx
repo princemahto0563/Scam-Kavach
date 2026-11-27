@@ -7,6 +7,7 @@ import {
   ImageUp,
   Link2,
   MessageSquareText,
+  Siren,
   WifiOff,
 } from 'lucide-react';
 import type { InputMode, Language, SampleMessage } from '../../types/scan';
@@ -28,6 +29,7 @@ interface HeroScannerSectionProps {
   onClearInput: () => void;
   onSelectSample: (sample: SampleMessage) => void;
   onAnalyze: () => void;
+  onOpenEmergencyMode?: () => void;
 }
 
 const MAX_CHARS = 2000;
@@ -45,6 +47,7 @@ export const HeroScannerSection: React.FC<HeroScannerSectionProps> = ({
   onClearInput,
   onSelectSample,
   onAnalyze,
+  onOpenEmergencyMode,
 }) => {
   const { isOffline, canPromptInstall, promptInstall } = usePwaInstall();
   const autoTriggeredRef = React.useRef(false);
@@ -239,6 +242,28 @@ export const HeroScannerSection: React.FC<HeroScannerSectionProps> = ({
             language={language}
             onSelectSample={onSelectSample}
           />
+
+          {onOpenEmergencyMode && (
+            <div className="mt-3 flex flex-col gap-2 rounded-md border border-[#B91C1C]/35 bg-[#FEF2F2] px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-xs font-medium text-[#7F1D1D]">
+                {language === 'hi'
+                  ? 'पहले ही संदिग्ध लिंक खोल दिया, OTP/PIN डाल दिया या पैसे ट्रांसफर कर दिए?'
+                  : 'Already opened the link, entered OTP/PIN, or transferred money?'}
+              </p>
+              <button
+                type="button"
+                onClick={onOpenEmergencyMode}
+                className="inline-flex min-h-[36px] shrink-0 items-center justify-center gap-1.5 rounded border border-[#B91C1C] bg-[#B91C1C] px-3.5 py-1.5 text-xs font-bold text-white transition-colors hover:bg-[#991B1B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D97706]"
+              >
+                <Siren className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>
+                  {language === 'hi'
+                    ? 'मैंने लिंक खोला या पैसे भेज दिए। अब क्या करूँ?'
+                    : 'I clicked or paid. What should I do?'}
+                </span>
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </section>

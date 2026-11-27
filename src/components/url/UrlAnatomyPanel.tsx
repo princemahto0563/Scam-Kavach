@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowRight, Link2Off, ShieldAlert, ShieldCheck } from 'lucide-react';
-import type { Language, UrlAnatomy } from '../../types/scan';
+import type { DomainIntelResponse, Language, UrlAnatomy } from '../../types/scan';
 import { pickText, translations } from '../../data/translations';
 import { DomainIntelCard } from './DomainIntelCard';
 import { SafeSandboxCard } from './SafeSandboxCard';
@@ -9,12 +9,14 @@ interface UrlAnatomyPanelProps {
   urls: UrlAnatomy[];
   language: Language;
   onAnalyzeSandboxText?: (text: string) => void;
+  onDomainIntelLoaded?: (rawUrl: string, intel: DomainIntelResponse) => void;
 }
 
 export const UrlAnatomyPanel: React.FC<UrlAnatomyPanelProps> = ({
   urls,
   language,
   onAnalyzeSandboxText,
+  onDomainIntelLoaded,
 }) => {
   return (
     <section className="rounded-lg border border-[#14213D]/25 bg-[#FFFFFF] p-5 shadow-xs">
@@ -171,7 +173,12 @@ export const UrlAnatomyPanel: React.FC<UrlAnatomyPanelProps> = ({
                   </ul>
                 )}
 
-                <DomainIntelCard key={u.rawUrl} urlAnatomy={u} language={language} />
+                <DomainIntelCard
+                  key={u.rawUrl}
+                  urlAnatomy={u}
+                  language={language}
+                  onDomainIntelLoaded={onDomainIntelLoaded}
+                />
                 <SafeSandboxCard
                   key={`sandbox-${u.rawUrl}`}
                   urlAnatomy={u}

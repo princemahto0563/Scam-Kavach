@@ -21,6 +21,7 @@ import { postDomainIntel } from '../../services/apiClient';
 interface DomainIntelCardProps {
   urlAnatomy: UrlAnatomy;
   language: Language;
+  onDomainIntelLoaded?: (rawUrl: string, intel: DomainIntelResponse) => void;
 }
 
 const SUSPICIOUS_TOKEN_STYLE: Record<DiffOp, string> = {
@@ -44,6 +45,7 @@ const OFFICIAL_TOKEN_STYLE: Record<DiffOp, string> = {
 export const DomainIntelCard: React.FC<DomainIntelCardProps> = ({
   urlAnatomy,
   language,
+  onDomainIntelLoaded,
 }) => {
   const [intel, setIntel] = useState<DomainIntelResponse | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -71,6 +73,7 @@ export const DomainIntelCard: React.FC<DomainIntelCardProps> = ({
     try {
       const response = await postDomainIntel(targetHost);
       setIntel(response);
+      onDomainIntelLoaded?.(urlAnatomy.rawUrl, response);
     } catch {
       setErrorMsg(pickText(di.offlineError, language));
     } finally {

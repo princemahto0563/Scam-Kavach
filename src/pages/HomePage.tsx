@@ -12,6 +12,8 @@ import { HistorySection } from '../components/history/HistorySection';
 import { AwarenessSection } from '../components/awareness/AwarenessSection';
 import { FeaturePhoneSection } from '../components/featurePhone/FeaturePhoneSection';
 import { RiskBadge } from '../components/common/RiskBadge';
+import { SeverityBadge } from '../components/common/SeverityBadge';
+import { resolveScanSeverity } from '../utils/riskSeverity';
 import { sampleMessages } from '../data/sampleMessages';
 import { pickText, translations } from '../data/translations';
 import { useLanguage } from '../hooks/useLanguage';
@@ -79,12 +81,15 @@ export const HomePage: React.FC = () => {
     historySource,
     isLoadingHistory,
     historyError,
+    saveHistoryEnabled,
+    setSaveHistoryEnabled,
+    syncServerHistoryAvailability,
     refreshFromBackend,
     queryBackendByVerdict,
     addRecord,
     clearHistory,
     resetDemoData,
-  } = useScanHistory();
+  } = useScanHistory(language);
 
   const [activeSection, setActiveSection] = useState<AppSection>(() => parseHashSection());
   const [pendingInspectUrl] = useState<string>(() => consumeInitialInspectUrl());
@@ -129,6 +134,9 @@ export const HomePage: React.FC = () => {
           void fetchBackendHealth()
             .then((info) => {
               setHealthInfo(info);
+              if (typeof info.serverHistoryEnabled === 'boolean') {
+                syncServerHistoryAvailability(info.serverHistoryEnabled);
+              }
             })
             .catch(() => {
               // Ignore transient follow-up errors
@@ -136,7 +144,7 @@ export const HomePage: React.FC = () => {
         }
       }
     });
-  }, []);
+  }, [syncServerHistoryAvailability]);
 
   const clearTimers = () => {
     timersRef.current.forEach((id) => window.clearTimeout(id));
@@ -157,13 +165,16 @@ export const HomePage: React.FC = () => {
       setHealthInfo(info);
       setBackendState('online');
       setBackendFallbackReason(null);
+      if (typeof info.serverHistoryEnabled === 'boolean') {
+        syncServerHistoryAvailability(info.serverHistoryEnabled);
+      }
       return true;
     } catch {
       setHealthInfo(null);
       setBackendState('offline');
       return false;
     }
-  }, []);
+  }, [syncServerHistoryAvailability]);
 
   useEffect(() => {
     let cancelled = false;
@@ -173,6 +184,9 @@ export const HomePage: React.FC = () => {
         setHealthInfo(info);
         setBackendState('online');
         setBackendFallbackReason(null);
+        if (typeof info.serverHistoryEnabled === 'boolean') {
+          syncServerHistoryAvailability(info.serverHistoryEnabled);
+        }
       })
       .catch(() => {
         if (cancelled) return;
@@ -182,7 +196,7 @@ export const HomePage: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [syncServerHistoryAvailability]);
 
   const handleRetryConnection = async () => {
     setIsRetryingBackend(true);
@@ -274,7 +288,7 @@ export const HomePage: React.FC = () => {
         input: trimmed,
         language,
         sampleId,
-        saveToHistory: true,
+        saveToHistory: saveHistoryEnabled,
       });
       const minAnimPromise = new Promise<void>((resolve) => {
         const doneTimer = window.setTimeout(resolve, 640);
@@ -290,10 +304,17 @@ export const HomePage: React.FC = () => {
         setSelectedAnnotation(outcome.result.annotations[0] ?? null);
         setOcrEvidence(ocrCtx ? { sourceText: trimmed, ocrResult: ocrCtx } : null);
         setDomainIntelByUrl({});
-        addRecord(outcome.result);
+        if (saveHistoryEnabled) {
+          addRecord(outcome.result);
+        }
         setBackendState(outcome.backendOnline ? 'online' : 'offline');
         setBackendFallbackReason(outcome.backendOnline ? null : (outcome.fallbackReason ?? null));
-        if (outcome.backendOnline) {
+        if (
+          outcome.backendOnline &&
+          saveHistoryEnabled &&
+          healthInfo?.serverHistoryEnabled !== false &&
+          historySource !== 'local_only_privacy'
+        ) {
           void refreshFromBackend();
         }
         setIsScanning(false);
@@ -301,7 +322,15 @@ export const HomePage: React.FC = () => {
         navigateToSection('report');
       });
     },
-    [language, addRecord, refreshFromBackend, navigateToSection]
+    [
+      language,
+      saveHistoryEnabled,
+      addRecord,
+      refreshFromBackend,
+      navigateToSection,
+      healthInfo?.serverHistoryEnabled,
+      historySource,
+    ]
   );
 
   const handleSelectSample = (sample: SampleMessage) => {
@@ -491,6 +520,8 @@ export const HomePage: React.FC = () => {
                   errorMsg={errorMsg}
                   isScanning={isScanning}
                   language={language}
+                  saveHistoryEnabled={saveHistoryEnabled}
+                  onToggleSaveHistory={setSaveHistoryEnabled}
                   onChangeInput={(val) => {
                     setInput(val);
                     setActiveSampleId(undefined);
@@ -529,21 +560,35 @@ export const HomePage: React.FC = () => {
 
               {/* Balanced Right-Side Desk Overview Card */}
               <aside className="space-y-4 xl:col-span-4 xl:pt-20">
-                {result && (
+                {result && (() => {
+                  const deskSeverity = resolveScanSeverity(result);
+                  return (
                   <div className="rounded-lg border border-[#14213D]/25 bg-[#FFFFFF] p-5 shadow-xs">
-                    <div className="flex items-center justify-between gap-2 border-b border-[#D6CFC2] pb-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D6CFC2] pb-3">
                       <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#15803D]">
                         {pickText(translations.hero.deskCard.activeScanTitle, language)}
                       </span>
-                      <RiskBadge
-                        verdict={result.verdict}
-                        language={language}
-                        unverifiedFallback={result.analysisSource === 'local_fallback'}
-                        unverifiedSafeLabel={isUnverifiedFallbackResult(result)}
-                      />
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <SeverityBadge level={deskSeverity.level} language={language} compact />
+                        <RiskBadge
+                          verdict={result.verdict}
+                          language={language}
+                          unverifiedFallback={result.analysisSource === 'local_fallback'}
+                          unverifiedSafeLabel={isUnverifiedFallbackResult(result)}
+                        />
+                      </div>
                     </div>
-                    <p className="mt-3 line-clamp-3 text-xs leading-relaxed text-[#475569]">
+                    <p className="mt-2 font-mono text-[10px] font-semibold text-[#475569]">
+                      {pickText(result.scamCategory, language)} · {result.riskScore}/96
+                    </p>
+                    <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-[#475569]">
                       {result.input}
+                    </p>
+                    <p className="mt-2 rounded border border-[#D6CFC2] bg-[#FAF7F2] px-2.5 py-1.5 text-[11px] leading-snug text-[#14213D]">
+                      {pickText(deskSeverity.guidance, language)}
+                    </p>
+                    <p className="mt-1 font-mono text-[10px] text-[#475569]">
+                      {pickText(deskSeverity.scoreCaveat, language)}
                     </p>
                     <button
                       type="button"
@@ -587,7 +632,8 @@ export const HomePage: React.FC = () => {
                       </button>
                     </div>
                   </div>
-                )}
+                  );
+                })()}
 
                 <div className="rounded-lg border border-[#D6CFC2] bg-[#FFFFFF] p-5 shadow-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -675,6 +721,8 @@ export const HomePage: React.FC = () => {
               isLoading={isLoadingHistory}
               historyError={historyError}
               language={language}
+              saveHistoryEnabled={saveHistoryEnabled}
+              onToggleSaveHistory={setSaveHistoryEnabled}
               onInspectRecord={handleInspectHistoryRecord}
               onClearHistory={() => void clearHistory()}
               onResetDemoData={resetDemoData}

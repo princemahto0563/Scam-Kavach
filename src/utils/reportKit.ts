@@ -5,9 +5,11 @@ import type {
   QrDecodedItem,
   RiskLevel,
   ScanResult,
+  SeverityLevel,
 } from '../types/scan.ts';
 import { getEffectiveDisplayVerdict, isUnverifiedFallbackResult } from './historyState.ts';
 import { pickText } from '../data/translations.ts';
+import { resolveScanSeverity } from './riskSeverity.ts';
 
 export interface OcrEvidenceContext {
   sourceText: string;
@@ -55,6 +57,10 @@ export interface ScamReportData {
   scanTimestampIso: string;
   verdict: RiskLevel;
   verdictLabel: string;
+  severity: SeverityLevel;
+  severityLabel: string;
+  severityExplanation: string;
+  severityGuidance: string;
   isUnverifiedFallback: boolean;
   riskScore: number;
   scamCategory: string;
@@ -97,6 +103,14 @@ const LABELED_SECRET_CODE_RE =
 const CODE_BEFORE_LABEL_RE =
   /\b\d{4,8}\s+(?:is\s+(?:the\s+|your\s+)?)?(?:otp|upi\s*pin|mpin|cvv|pin|code)\b/gi;
 
+const PASSWORD_ASSIGN_RE =
+  /\b(?:password|passcode|passphrase|passwd|pwd|netbanking\s*(?:pin|id|password))\b\s*(?:is|no\.?|:|=|-)\s*\S{2,64}/gi;
+
+const PASSWORD_INLINE_SECRET_RE =
+  /\b(?:password|passcode|passphrase|passwd|pwd)\b\s+(?=[^\s]*(?:\d|[@#$%^&*_!]))\S{3,64}/gi;
+
+const HINDI_SECRET_CODE_RE = /(?:ओटीपी|पिन|एमपिन|पासवर्ड)\s*(?:है|:|=|-)?\s*\S{3,48}/gi;
+
 const LONG_DIGIT_ID_RE = /(?<!\d)\d{4}[\s-]?\d{4}[\s-]?\d{4}(?:[\s-]?\d{4})?(?!\d)/g;
 
 export function maskPhoneValue(raw: string): string {
@@ -136,6 +150,9 @@ export function maskUpiValue(raw: string): string {
 export function maskSensitiveEvidenceText(text: string): string {
   return text
     .replace(UPI_MATCH_RE, (m) => maskUpiValue(m))
+    .replace(PASSWORD_ASSIGN_RE, '[PASSWORD/SECRET MASKED]')
+    .replace(PASSWORD_INLINE_SECRET_RE, '[PASSWORD/SECRET MASKED]')
+    .replace(HINDI_SECRET_CODE_RE, '[SECRET MASKED]')
     .replace(LABELED_SECRET_CODE_RE, '[OTP/PIN MASKED]')
     .replace(CODE_BEFORE_LABEL_RE, '[OTP/PIN MASKED]')
     .replace(PHONE_MATCH_RE, (m) => maskPhoneValue(m))
@@ -598,6 +615,11 @@ export function buildScamReportData(params: {
     domainFindings,
   });
 
+  const severityInfo = resolveScanSeverity(result);
+  const severityLabel = pickText(severityInfo.label, language);
+  const severityExplanation = pickText(severityInfo.explanation, language);
+  const severityGuidance = pickText(severityInfo.guidance, language);
+
   return {
     language,
     headerBrand: 'SCAM KAVACH',
@@ -608,6 +630,10 @@ export function buildScamReportData(params: {
     scanTimestampIso: result.timestamp,
     verdict: effectiveVerdict,
     verdictLabel,
+    severity: severityInfo.level,
+    severityLabel,
+    severityExplanation,
+    severityGuidance,
     isUnverifiedFallback: unverifiedOffline,
     riskScore: result.riskScore,
     scamCategory,
@@ -637,7 +663,8 @@ export function buildPlainTextReportSummary(
   return [
     `${report.headerBrand} — ${report.headerTagline}`,
     `Scan Time: ${report.scanTimestampFormatted}`,
-    `Verdict: ${report.verdictLabel} (${report.riskScore}/100) | Category: ${report.scamCategory}`,
+    `Severity: ${report.severityLabel} | Verdict: ${report.verdictLabel} (${report.riskScore}/100) | Category: ${report.scamCategory}`,
+    `Guidance: ${report.severityGuidance}`,
     report.assessmentDisclaimer,
     `Privacy Mode: ${report.privacyMode}`,
     `Submitted Message: ${report.submittedMessage ?? 'N/A'}`,

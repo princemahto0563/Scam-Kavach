@@ -26,6 +26,11 @@ import {
 } from '../../services/apiClient';
 import { SectionHeading } from '../common/SectionHeading';
 import { RiskBadge } from '../common/RiskBadge';
+import { SeverityBadge } from '../common/SeverityBadge';
+import {
+  deriveErrorSeverityAssessment,
+  resolveScanSeverity,
+} from '../../utils/riskSeverity';
 import { FamilyAlertSection } from '../share/FamilyAlertSection';
 
 interface FeaturePhoneSectionProps {
@@ -280,20 +285,32 @@ export const FeaturePhoneSection: React.FC<FeaturePhoneSectionProps> = ({ langua
             </p>
           )}
 
-          {smsError && (
+          {smsError && (() => {
+            const fpErrSev = deriveErrorSeverityAssessment();
+            return (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded border border-[#B91C1C]/45 bg-[#FEF2F2] p-3 text-xs font-medium text-[#991B1B]"
+              className="space-y-1.5 rounded border border-[#B91C1C]/45 bg-[#FEF2F2] p-3 text-xs font-medium text-[#991B1B]"
             >
-              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#B91C1C]" aria-hidden="true" />
-              <p>{smsError}</p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-start gap-2">
+                  <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#B91C1C]" aria-hidden="true" />
+                  <p>{smsError}</p>
+                </div>
+                <SeverityBadge level={fpErrSev.level} language={language} compact />
+              </div>
+              <p className="text-[11px] text-[#7F1D1D]">{pickText(fpErrSev.guidance, language)}</p>
             </div>
-          )}
+            );
+          })()}
 
-          {smsResult && (
+          {smsResult && (() => {
+            const fpSeverity = smsResult.severity ?? resolveScanSeverity(smsResult.scanResult);
+            return (
             <div className="space-y-3 rounded-md border border-[#D6CFC2] bg-[#FAF7F2] p-4 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D6CFC2] pb-2.5">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <SeverityBadge level={fpSeverity.level} language={language} compact />
                   <RiskBadge verdict={smsResult.verdict} language={language} />
                   <span className="font-mono text-[11px] font-bold text-[#14213D]">
                     {smsResult.riskScore}/96 · {pickText(smsResult.scamCategory, language)}
@@ -303,6 +320,11 @@ export const FeaturePhoneSection: React.FC<FeaturePhoneSectionProps> = ({ langua
                   ML: {smsResult.mlStatus.status} · SMS Stored: No
                 </span>
               </div>
+              <p className="rounded border border-[#D6CFC2] bg-[#FFFFFF] px-2.5 py-1.5 text-[11px] leading-relaxed text-[#14213D]">
+                <strong>{pickText(fpSeverity.label, language)}:</strong>{' '}
+                {pickText(fpSeverity.guidance, language)}{' '}
+                <span className="text-[#475569]">({pickText(fpSeverity.scoreCaveat, language)})</span>
+              </p>
 
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <div className="rounded border border-[#D6CFC2] bg-[#FFFFFF] p-2.5">
@@ -340,7 +362,8 @@ export const FeaturePhoneSection: React.FC<FeaturePhoneSectionProps> = ({ langua
                 </div>
               )}
             </div>
-          )}
+            );
+          })()}
         </div>
 
         {/* B. IVR Awareness Call Simulator */}

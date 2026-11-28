@@ -1,5 +1,11 @@
 import { analyzeInputSync, detectInputType } from './analyzerService.ts';
+import { computeRiskSeverity } from '../utils/riskSeverity.ts';
 import type {
+  BlockchainAnchorResponse,
+  BlockchainStatusResponse,
+  BlockchainVerifyResponse,
+  CanonicalDigestResponse,
+  CanonicalEvidenceReport,
   ClearHistoryResponse,
   ConfidenceLevel,
   DomainIntelResponse,
@@ -20,6 +26,8 @@ import type {
   SandboxInspectResponse,
   ScanRequest,
   ScanResult,
+  SeverityAssessment,
+  SeverityLevel,
 } from '../types/scan.ts';
 
 const IS_VITE_PROD =
@@ -350,11 +358,52 @@ export function validateScanResult(raw: unknown): ScanResult {
         : null,
   };
 
+  const validatedEvidence = validateEvidenceAssessment(raw.evidenceAssessment);
+  const typedRaw = raw as unknown as ScanResult;
+  const rawSev = raw.severity;
+  const validLevels = new Set<SeverityLevel>(['LOW', 'MEDIUM', 'HIGH', 'UNKNOWN', 'UNAVAILABLE']);
+
+  let resolvedSeverity: SeverityAssessment;
+  if (
+    isRecord(rawSev) &&
+    typeof rawSev.level === 'string' &&
+    validLevels.has(rawSev.level as SeverityLevel) &&
+    isLocalizedText(rawSev.label) &&
+    isLocalizedText(rawSev.explanation) &&
+    isLocalizedText(rawSev.guidance) &&
+    isLocalizedText(rawSev.rationale) &&
+    isLocalizedText(rawSev.scoreCaveat)
+  ) {
+    resolvedSeverity = {
+      level: rawSev.level as SeverityLevel,
+      label: rawSev.label,
+      explanation: rawSev.explanation,
+      guidance: rawSev.guidance,
+      rationale: rawSev.rationale,
+      scoreCaveat: rawSev.scoreCaveat,
+      overrideTriggered: Boolean(rawSev.overrideTriggered),
+      overrideRuleIds: Array.isArray(rawSev.overrideRuleIds)
+        ? rawSev.overrideRuleIds.filter((x): x is string => typeof x === 'string')
+        : [],
+    };
+  } else {
+    resolvedSeverity = computeRiskSeverity({
+      verdict: typedRaw.verdict,
+      riskScore: typedRaw.riskScore,
+      scamCategoryKey: typedRaw.scamCategoryKey,
+      ruleHits: typedRaw.ruleHits,
+      mlStatus: normalizedMlStatus,
+      evidenceAssessment: validatedEvidence,
+      isLocalFallback: false,
+    });
+  }
+
   return {
-    ...(raw as unknown as ScanResult),
+    ...typedRaw,
+    severity: resolvedSeverity,
     annotations: verifiedAnnotations,
     mlStatus: normalizedMlStatus,
-    evidenceAssessment: validateEvidenceAssessment(raw.evidenceAssessment),
+    evidenceAssessment: validatedEvidence,
     analysisSource: 'backend',
   };
 }
@@ -588,12 +637,55 @@ export function buildLocalFallbackScanResult(request: ScanRequest): ScanResult {
         };
 
   const wasRuleSafe = base.verdict === 'SAFE';
+  const fallbackVerdict: RiskLevel = wasRuleSafe ? 'SUSPICIOUS' : base.verdict;
+  const fallbackCategoryKey = wasRuleSafe ? 'unverified_offline' : base.scamCategoryKey;
+  const fallbackMlStatus: MlClassificationStatus = {
+    status: 'unavailable',
+    label: {
+      en: 'Backend Unavailable — Local Fallback Rules Active',
+      hi: 'बैकएंड अनुपलब्ध — स्थानीय नियम फ़ॉलबैक सक्रिय',
+    },
+    note: {
+      en: 'FastAPI backend could not be reached. Deterministic rules ran in your browser as a fallback; ML models were not executed.',
+      hi: 'FastAPI बैकएंड से संपर्क नहीं हो सका। सुरक्षा के लिए नियम-आधारित जाँच आपके ब्राउज़र में चली है; ML मॉडल सक्रिय नहीं हैं।',
+    },
+    plannedEndpoint: 'POST /api/v1/analyze',
+    modelVersion: null,
+    urlModel,
+    messageModel,
+    inferenceLatencyMs: null,
+  };
+  const fallbackEvidence: EvidenceAssessment = {
+    status: 'ml_unavailable',
+    requiresFurtherVerification: base.verdict !== 'DANGEROUS',
+    ruleSignal: base.verdict,
+    mlSignal: null,
+    mlConfidenceLevel: 'unavailable',
+    headline: {
+      en: 'Rules Active · ML Unavailable (Verify Independently)',
+      hi: 'नियम सक्रिय · ML अनुपलब्ध (स्वतंत्र पुष्टि करें)',
+    },
+    explanation: {
+      en: 'Backend ML classifiers did not run during local fallback. Avoid treating an unverified offline scan as guaranteed SAFE.',
+      hi: 'स्थानीय फ़ॉलबैक के दौरान बैकएंड ML मॉडल नहीं चले। अधूरी जाँच को पूरी तरह सुरक्षित न मानें।',
+    },
+    disagreeingSignals: [],
+  };
 
   return {
     ...base,
     // Never return SAFE when backend analysis failed, timed out, or hit a database error.
-    verdict: wasRuleSafe ? 'SUSPICIOUS' : base.verdict,
-    scamCategoryKey: wasRuleSafe ? 'unverified_offline' : base.scamCategoryKey,
+    verdict: fallbackVerdict,
+    severity: computeRiskSeverity({
+      verdict: fallbackVerdict,
+      riskScore: base.riskScore,
+      scamCategoryKey: fallbackCategoryKey,
+      ruleHits: base.ruleHits,
+      mlStatus: fallbackMlStatus,
+      evidenceAssessment: fallbackEvidence,
+      isLocalFallback: true,
+    }),
+    scamCategoryKey: fallbackCategoryKey,
     scamCategory: wasRuleSafe
       ? {
           en: 'Unverified · Backend Unavailable',
@@ -608,38 +700,8 @@ export function buildLocalFallbackScanResult(request: ScanRequest): ScanResult {
       : base.summary,
     scoreType: 'heuristic_rule_score',
     analysisSource: 'local_fallback',
-    evidenceAssessment: {
-      status: 'ml_unavailable',
-      requiresFurtherVerification: base.verdict !== 'DANGEROUS',
-      ruleSignal: base.verdict,
-      mlSignal: null,
-      mlConfidenceLevel: 'unavailable',
-      headline: {
-        en: 'Rules Active · ML Unavailable (Verify Independently)',
-        hi: 'नियम सक्रिय · ML अनुपलब्ध (स्वतंत्र पुष्टि करें)',
-      },
-      explanation: {
-        en: 'Backend ML classifiers did not run during local fallback. Avoid treating an unverified offline scan as guaranteed SAFE.',
-        hi: 'स्थानीय फ़ॉलबैक के दौरान बैकएंड ML मॉडल नहीं चले। अधूरी जाँच को पूरी तरह सुरक्षित न मानें।',
-      },
-      disagreeingSignals: [],
-    },
-    mlStatus: {
-      status: 'unavailable',
-      label: {
-        en: 'Backend Unavailable — Local Fallback Rules Active',
-        hi: 'बैकएंड अनुपलब्ध — स्थानीय नियम फ़ॉलबैक सक्रिय',
-      },
-      note: {
-        en: 'FastAPI backend could not be reached. Deterministic rules ran in your browser as a fallback; ML models were not executed.',
-        hi: 'FastAPI बैकएंड से संपर्क नहीं हो सका। सुरक्षा के लिए नियम-आधारित जाँच आपके ब्राउज़र में चली है; ML मॉडल सक्रिय नहीं हैं।',
-      },
-      plannedEndpoint: 'POST /api/v1/analyze',
-      modelVersion: null,
-      urlModel,
-      messageModel,
-      inferenceLatencyMs: null,
-    },
+    evidenceAssessment: fallbackEvidence,
+    mlStatus: fallbackMlStatus,
   };
 }
 
@@ -923,7 +985,13 @@ export function validateFeaturePhoneSmsResponse(raw: unknown): FeaturePhoneSmsRe
     throw new ApiClientError('invalid_response', 'Feature phone SMS response failed schema validation.');
   }
 
-  return raw as unknown as FeaturePhoneSmsResponse;
+  const typed = raw as unknown as FeaturePhoneSmsResponse;
+  const validatedScan = validateScanResult(raw.scanResult);
+  return {
+    ...typed,
+    severity: typed.severity ?? validatedScan.severity,
+    scanResult: validatedScan,
+  };
 }
 
 export async function postFeaturePhoneSms(
@@ -1035,4 +1103,81 @@ export async function fetchIvrOptionDetail(
     fetchImpl
   );
   return validateIvrOptionDetailResponse(raw);
+}
+
+export async function fetchBlockchainStatus(
+  options: ApiCallOptions = {}
+): Promise<BlockchainStatusResponse> {
+  const baseUrl = getApiBaseUrl(options.baseUrl);
+  const fetchImpl = options.fetchImpl ?? globalThis.fetch;
+  return fetchJsonWithTimeout<BlockchainStatusResponse>(
+    `${baseUrl}/api/v1/blockchain/status`,
+    { method: 'GET', headers: { Accept: 'application/json' } },
+    options.timeoutMs ?? QUICK_MUTATION_TIMEOUT_MS,
+    fetchImpl
+  );
+}
+
+export async function requestCanonicalDigest(
+  report: CanonicalEvidenceReport,
+  options: ApiCallOptions = {}
+): Promise<CanonicalDigestResponse> {
+  const baseUrl = getApiBaseUrl(options.baseUrl);
+  const fetchImpl = options.fetchImpl ?? globalThis.fetch;
+  return fetchJsonWithTimeout<CanonicalDigestResponse>(
+    `${baseUrl}/api/v1/blockchain/canonical-digest`,
+    {
+      method: 'POST',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ report }),
+    },
+    options.timeoutMs ?? QUICK_MUTATION_TIMEOUT_MS,
+    fetchImpl
+  );
+}
+
+export async function postBlockchainAnchor(
+  params: { digest: string; userConsent: boolean; privacyAcknowledged: boolean },
+  options: ApiCallOptions = {}
+): Promise<BlockchainAnchorResponse> {
+  const baseUrl = getApiBaseUrl(options.baseUrl);
+  const fetchImpl = options.fetchImpl ?? globalThis.fetch;
+  return fetchJsonWithTimeout<BlockchainAnchorResponse>(
+    `${baseUrl}/api/v1/blockchain/anchor`,
+    {
+      method: 'POST',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify(params),
+    },
+    options.timeoutMs ?? COLD_START_REQUEST_TIMEOUT_MS,
+    fetchImpl
+  );
+}
+
+export async function postBlockchainVerify(
+  params: {
+    report?: CanonicalEvidenceReport;
+    digest?: string;
+    expectedDigest?: string | null;
+    txHash?: string | null;
+  },
+  options: ApiCallOptions = {}
+): Promise<BlockchainVerifyResponse> {
+  const baseUrl = getApiBaseUrl(options.baseUrl);
+  const fetchImpl = options.fetchImpl ?? globalThis.fetch;
+  return fetchJsonWithTimeout<BlockchainVerifyResponse>(
+    `${baseUrl}/api/v1/blockchain/verify`,
+    {
+      method: 'POST',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        report: params.report ?? null,
+        digest: params.digest ?? null,
+        expectedDigest: params.expectedDigest ?? null,
+        txHash: params.txHash ?? null,
+      }),
+    },
+    options.timeoutMs ?? QUICK_MUTATION_TIMEOUT_MS,
+    fetchImpl
+  );
 }

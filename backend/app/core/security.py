@@ -172,3 +172,154 @@ def assert_safe_rdap_url(
     if resolve_dns:
         verify_hostname_resolves_public(hostname)
     return url
+
+
+def resolve_rate_limit_client_key(client_host: str | None) -> str:
+    """
+    Derive a normalized bounded rate-limit key from the verified socket/ASGI client host only.
+    Never trusts arbitrary client-supplied forwarding headers directly.
+    """
+    raw = (client_host or "").strip()
+    if not raw or len(raw) > 64 or any(ord(ch) < 32 for ch in raw):
+        return "unknown"
+    try:
+        return str(ipaddress.ip_address(raw.strip("[]")))
+    except ValueError:
+        cleaned = re.sub(r"[^a-zA-Z0-9.:_-]", "_", raw)
+        return cleaned[:64] or "unknown"
+
+
+_HIST_UPI_RE = re.compile(
+    r"\b([a-z0-9][a-z0-9._-]{1,62}@(?:oksbi|okicici|okhdfcbank|okaxis|ybl|ibl|axl|paytm|ptyes|ptaxis|pthdfc|ptsbi|apl|upi|fbl|kotak|indus|barodampay|sbi|icici|hdfc|axis|idfcbank|aubank|yesbank|airtel|jio|waicici|wahdfcbank|wasbi|postbank))\b",
+    re.IGNORECASE,
+)
+_HIST_PASSWORD_ASSIGN_RE = re.compile(
+    r"\b(?:password|passcode|passphrase|passwd|pwd|netbanking\s*(?:pin|id|password))\b\s*(?:is|no\.?|:|=|-)\s*\S{2,64}",
+    re.IGNORECASE,
+)
+_HIST_PASSWORD_INLINE_RE = re.compile(
+    r"\b(?:password|passcode|passphrase|passwd|pwd)\b\s+(?=[^\s]*(?:\d|[@#$%^&*_!]))\S{3,64}",
+    re.IGNORECASE,
+)
+_HIST_HINDI_SECRET_RE = re.compile(r"(?:ओटीपी|पिन|एमपिन|पासवर्ड)\s*(?:है|:|=|-)?\s*\S{3,48}", re.IGNORECASE)
+_HIST_LABELED_CODE_RE = re.compile(
+    r"\b(?:otp|upi\s*pin|mpin|cvv|pin|code)\b(?:\s*(?:is|no\.?|:|=|-))?\s*\d{4,8}\b",
+    re.IGNORECASE,
+)
+_HIST_CODE_BEFORE_RE = re.compile(
+    r"\b\d{4,8}\s+(?:is\s+(?:the\s+|your\s+)?)?(?:otp|upi\s*pin|mpin|cvv|pin|code)\b",
+    re.IGNORECASE,
+)
+_HIST_PHONE_RE = re.compile(
+    r"(?<!\d)(?:\+?91[\s.-]?|0)?[6-9](?:\d{9}|\d{4}[\s.-]\d{5}|\d{2}[\s.-]\d{3}[\s.-]\d{4}|\d{3}[\s.-]\d{3}[\s.-]\d{3})(?!\d)"
+)
+_HIST_LONG_DIGIT_RE = re.compile(r"(?<!\d)\d{4}[\s-]?\d{4}[\s-]?\d{4}(?:[\s-]?\d{4})?(?!\d)")
+
+
+def _mask_upi_history(raw: str) -> str:
+    lowered = raw.strip().lower()
+    at_idx = lowered.find("@")
+    if at_idx <= 0:
+        return "***@***"
+    handle, psp = lowered[:at_idx], lowered[at_idx + 1 :]
+    if "***" in handle:
+        return f"{handle}@{psp}"
+    return f"{handle[:min(2, len(handle))]}****@{psp}"
+
+
+def _mask_phone_history(raw: str) -> str:
+    trimmed = raw.strip()
+    if trimmed.startswith("*") or "******" in trimmed:
+        return trimmed
+    digits = re.sub(r"\D", "", trimmed)
+    if len(digits) < 6:
+        return "******"
+    if len(digits) >= 12 and digits.startswith("91"):
+        return f"+91******{digits[-4:]}"
+    return f"******{digits[-4:]}"
+
+
+def _mask_long_digit_history(raw: str) -> str:
+    digits = re.sub(r"\D", "", raw)
+    return f"XXXX-XXXX-{digits[-4:]}" if len(digits) >= 12 else "[ID MASKED]"
+
+
+def mask_sensitive_history_text_with_edits(text: str) -> tuple[str, list[tuple[int, int, str]]]:
+    """
+    Mask OTPs, PINs, passwords, UPI IDs, phones, and long ID numbers while tracking exact
+    Python/UTF-16-compatible index edits for ScanResult history sanitization.
+    """
+    spans: list[tuple[int, int, str]] = []
+    rules: list[tuple[re.Pattern[str], object]] = [
+        (_HIST_UPI_RE, lambda m: _mask_upi_history(m.group(0))),
+        (_HIST_PASSWORD_ASSIGN_RE, lambda _m: "[PASSWORD/SECRET MASKED]"),
+        (_HIST_PASSWORD_INLINE_RE, lambda _m: "[PASSWORD/SECRET MASKED]"),
+        (_HIST_HINDI_SECRET_RE, lambda _m: "[SECRET MASKED]"),
+        (_HIST_LABELED_CODE_RE, lambda _m: "[OTP/PIN MASKED]"),
+        (_HIST_CODE_BEFORE_RE, lambda _m: "[OTP/PIN MASKED]"),
+        (_HIST_PHONE_RE, lambda m: _mask_phone_history(m.group(0))),
+        (_HIST_LONG_DIGIT_RE, lambda m: _mask_long_digit_history(m.group(0))),
+    ]
+    for pattern, repl_fn in rules:
+        for match in pattern.finditer(text):
+            s, e = match.span()
+            if s >= e:
+                continue
+            if any(not (e <= es or s >= ee) for es, ee, _ in spans):
+                continue
+            spans.append((s, e, str(repl_fn(match))))
+
+    if not spans:
+        return text, []
+
+    spans.sort(key=lambda item: item[0])
+    out_parts: list[str] = []
+    edits: list[tuple[int, int, str]] = []
+    cursor = 0
+    for s, e, repl in spans:
+        out_parts.append(text[cursor:s])
+        out_parts.append(repl)
+        edits.append((s, e, repl))
+        cursor = e
+    out_parts.append(text[cursor:])
+    return "".join(out_parts), edits
+
+
+def sanitize_scan_result_for_history(result):
+    """
+    Return a defensive history-safe copy of ScanResult with OTPs, passwords, PINs,
+    UPI handles, phones, and Aadhaar/card runs redacted without mutating the live result.
+    """
+    masked_input, edits = mask_sensitive_history_text_with_edits(result.input)
+    if not edits:
+        return result
+
+    def _map_index(pos: int, is_end: bool) -> int:
+        delta = 0
+        for s, e, repl in edits:
+            orig_len = e - s
+            if pos >= e:
+                delta += len(repl) - orig_len
+            elif s < pos < e or (is_end and pos == e):
+                return s + delta + len(repl)
+            elif pos <= s:
+                break
+        return pos + delta
+
+    updated_annotations = []
+    for ann in result.annotations:
+        ns = max(0, _map_index(ann.startIndex, False))
+        ne = max(ns, min(len(masked_input), _map_index(ann.endIndex, True)))
+        if ne <= ns:
+            continue
+        updated_annotations.append(
+            ann.model_copy(
+                update={
+                    "startIndex": ns,
+                    "endIndex": ne,
+                    "phrase": masked_input[ns:ne],
+                }
+            )
+        )
+
+    return result.model_copy(update={"input": masked_input, "annotations": updated_annotations})

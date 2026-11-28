@@ -328,6 +328,9 @@ export const translations = {
   },
   verdict: {
     riskScoreLabel: { en: 'Heuristic Risk Score', hi: 'अनुमानित नियम स्कोर' },
+    severityLabel: { en: 'Severity Level', hi: 'जोखिम गंभीरता स्तर' },
+    severityGuidanceLabel: { en: 'Recommended Action', hi: 'सुझाया गया कदम' },
+    severityOverrideBadge: { en: 'High-Risk Rule Override', hi: 'उच्च-जोखिम नियम ओवरराइड' },
     scoreMethodHint: {
       en: 'Rule-based heuristic score (not a scam probability; max 96)',
       hi: 'नियम-आधारित अनुमानित स्कोर (संभावना प्रतिशत नहीं; अधिकतम 96)',
@@ -627,15 +630,20 @@ export const translations = {
   history: {
     title: { en: 'Scan History & Category Summary', hi: 'जाँच इतिहास और श्रेणी विवरण' },
     sqliteNotice: {
-      en: 'Stored temporarily in ephemeral backend SQLite for this container session. Records may reset when the free server sleeps, restarts, or redeploys.',
-      hi: 'सक्रिय सर्वर सत्र के दौरान अस्थायी SQLite डेटाबेस में रखा गया। फ़्री सर्वर के स्लीप, रीस्टार्ट या री-डिप्लॉय पर इतिहास रीसेट हो सकता है।',
+      en: 'Development SQLite log active on this local server. Public production mode disables shared server history to protect visitor privacy.',
+      hi: 'इस लोकल सर्वर पर डेवलपमेंट SQLite इतिहास सक्रिय है। सार्वजनिक प्रोडक्शन मोड में गोपनीयता के लिए साझा सर्वर इतिहास बंद रहता है।',
+    },
+    localOnlyPrivacyNotice: {
+      en: 'Public Privacy Mode: Shared server history is disabled on the backend so one visitor can never access another visitor’s scans. Your personal scans stay only in this browser.',
+      hi: 'सार्वजनिक गोपनीयता मोड: बैकएंड पर साझा सर्वर इतिहास बंद है ताकि कोई भी विज़िटर किसी अन्य की जाँच न देख सके। आपकी व्यक्तिगत जाँच केवल इसी ब्राउज़र में सहेजी जाती है।',
     },
     fallbackNotice: {
       en: 'Backend unavailable — showing local browser fallback history. Pre-loaded entries are marked as Demo Records.',
       hi: 'बैकएंड अनुपलब्ध — स्थानीय ब्राउज़र फ़ॉलबैक इतिहास दिखाया जा रहा है। पहले से मौजूद प्रविष्टियाँ डेमो रिकॉर्ड के रूप में चिह्नित हैं।',
     },
     filterAll: { en: 'All', hi: 'सभी' },
-    clearCustom: { en: 'Clear History', hi: 'इतिहास साफ़ करें' },
+    clearCustom: { en: 'Clear Browser History', hi: 'ब्राउज़र इतिहास साफ़ करें' },
+    clearServerDev: { en: 'Clear Dev Server Log', hi: 'डेव सर्वर लॉग साफ़ करें' },
     resetDemo: { en: 'Reset Demo Data', hi: 'डेमो डेटा रीसेट करें' },
     refreshBtn: { en: 'Refresh', hi: 'रिफ्रेश करें' },
     chartTitle: { en: 'Scam Category Breakdown', hi: 'स्कैम श्रेणियों का विवरण' },
@@ -647,6 +655,7 @@ export const translations = {
     loadBtn: { en: 'Inspect Again', hi: 'दोबारा देखें' },
     demoBadge: { en: 'DEMO RECORD', hi: 'डेमो रिकॉर्ड' },
     localBadge: { en: 'LOCAL FALLBACK', hi: 'स्थानीय फ़ॉलबैक' },
+    localBrowserBadge: { en: 'BROWSER LOCAL (ML)', hi: 'स्थानीय ब्राउज़र (ML)' },
     backendBadge: { en: 'SQLITE RECORD', hi: 'SQLITE रिकॉर्ड' },
     emptyHistoryTitle: {
       en: 'No saved scans in history yet',
@@ -942,6 +951,63 @@ export const translations = {
     disclaimer: {
       en: 'SCAM KAVACH (SW-16) — Explainable Indian scam & phishing inspector. Deterministic rules lead every verdict alongside FastAPI ML classifiers under a strict zero-fetch policy.',
       hi: 'SCAM KAVACH (SW-16) — व्याख्यात्मक भारतीय स्कैम व फ़िशिंग जाँच प्रणाली। सख्त जीरो-फ़ेच सुरक्षा नीति के तहत नियम-आधारित निर्णय और FastAPI ML वर्गीकरण।',
+    },
+  },
+  blockchain: {
+    eyebrow: { en: 'PRIVACY V2 KEYED COMMITMENT · POLYGON AMOY TESTNET', hi: 'प्राइवेसी v2 कीड कमिटमेंट · Polygon Amoy टेस्टनेट' },
+    title: {
+      en: 'Blockchain Evidence Integrity Verification',
+      hi: 'ब्लॉकचेन साक्ष्य अखंडता सत्यापन',
+    },
+    subtitle: {
+      en: 'Anchor or verify ONLY a 32-byte keyed HMAC-SHA256 commitment digest of your reviewed evidence snapshot on Polygon Amoy Testnet. Unsalted URL hashes, draft hashes, timestamps, rules, and raw PII never enter on-chain calldata.',
+      hi: 'समीक्षित साक्ष्य स्नैपशॉट का केवल 32-बाइट कीड HMAC-SHA256 कमिटमेंट हैश Polygon Amoy टेस्टनेट पर एंकर या सत्यापित करें। बिना सॉल्ट वाले URL हैश, ड्राफ्ट हैश, टाइमस्टैम्प, नियम या मूल व्यक्तिगत डेटा ऑन-चेन नहीं जाता।',
+    },
+    whatGoesOnChainTitle: {
+      en: 'What stays private vs. what becomes public on Polygon Amoy:',
+      hi: 'क्या निजी रहता है बनाम Polygon Amoy पर क्या सार्वजनिक होता है:',
+    },
+    privacyWarningTitle: {
+      en: 'Privacy & Consent Notice (Mandatory Before Anchoring)',
+      hi: 'गोपनीयता एवं सहमति सूचना (एंकर करने से पहले अनिवार्य)',
+    },
+    consentCheckbox: {
+      en: 'I understand only the irreversible 32-byte keyed commitment digest enters Polygon Amoy Testnet, my wallet address and block timestamp are public on-chain, blockchain verification proves timestamp integrity (not allegation truth), and I explicitly approve wallet/signer confirmation.',
+      hi: 'मैं समझता/समझती हूँ कि केवल अपरिवर्तनीय 32-बाइट कीड कमिटमेंट हैश ही Polygon Amoy टेस्टनेट पर जाएगा, मेरा वॉलेट पता और ब्लॉक समय ऑन-चेन सार्वजनिक होगा, यह केवल समयबद्ध अखंडता प्रमाणित करता है (आरोप की सत्यता नहीं), और मैं स्पष्ट रूप से इसकी पुष्टि करता/करती हूँ।',
+    },
+    anchorBtn: { en: 'Anchor v2 Digest (Amoy)', hi: 'v2 हैश एंकर करें (Amoy)' },
+    verifyBtn: { en: 'Verify Evidence Integrity', hi: 'साक्ष्य अखंडता सत्यापित करें' },
+    copyTxBtn: { en: 'Copy Tx Hash', hi: 'Tx हैश कॉपी करें' },
+    copyDigestBtn: { en: 'Copy Anchor Digest', hi: 'एंकर हैश कॉपी करें' },
+    explorerLinkLabel: { en: 'View Transaction on Amoy Polygonscan', hi: 'Amoy Polygonscan पर लेनदेन देखें' },
+    downloadBundleBtn: {
+      en: 'Download Private v2 Proof Bundle (.json)',
+      hi: 'निजी v2 प्रूफ बंडल डाउनलोड करें (.json)',
+    },
+    verifyUploadedBundleBtn: {
+      en: 'Verify v2 Bundle Offline + On-Chain',
+      hi: 'v2 बंडल ऑफलाइन + ऑन-चेन जांचें',
+    },
+    bundleConfidentialWarning: {
+      en: 'CONFIDENTIAL PROOF BUNDLE: Anyone possessing this file holds your private commitmentKey and bundleNonce and can inspect all included fields and verify or test candidate claims against its commitments. Default export omits raw messages, URLs, phones, UPIs, passwords, OTPs, OCR text, QR payloads, and complaint drafts. Do not upload publicly or share alongside your wallet transaction hash.',
+      hi: 'गोपनीय प्रूफ बंडल: इस फ़ाइल को रखने वाला कोई भी व्यक्ति आपकी गुप्त commitmentKey व bundleNonce से इसमें मौजूद फ़ील्ड देख सकता है और संभावित साक्ष्यों को इसके कमिटमेंट से सत्यापित कर सकता है। डिफ़ॉल्ट निर्यात में मूल संदेश, URL, फ़ोन, UPI, पासवर्ड, OTP, OCR व शिकायत ड्राफ्ट नहीं होते। इसे सार्वजनिक न करें।',
+    },
+    v2ModeLabel: {
+      en: 'Privacy v2 (Keyed HMAC-SHA256 + CSRNG Nonce)',
+      hi: 'प्राइवेसी v2 (कीड HMAC-SHA256 + CSRNG नॉन्स)',
+    },
+    v1LegacyModeLabel: {
+      en: 'Legacy v1 Compatibility (SHA-256)',
+      hi: 'लिगेसी v1 संगतता (SHA-256)',
+    },
+    statusLabels: {
+      VERIFIED: { en: 'VERIFIED', hi: 'सत्यापित (VERIFIED)' },
+      MISMATCH: { en: 'MISMATCH', hi: 'मेल नहीं खाया (MISMATCH)' },
+      NOT_ANCHORED: { en: 'NOT ANCHORED', hi: 'दर्ज नहीं (NOT ANCHORED)' },
+      VERIFICATION_UNAVAILABLE: {
+        en: 'VERIFICATION UNAVAILABLE',
+        hi: 'सत्यापन अनुपलब्ध (UNAVAILABLE)',
+      },
     },
   },
 } as const;

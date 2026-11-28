@@ -8,7 +8,8 @@ import type {
   ScanRequest,
   ScanResult,
   UrlAnatomy,
-} from '../types/scan';
+} from '../types/scan.ts';
+import { computeRiskSeverity } from '../utils/riskSeverity.ts';
 
 interface BrandInfo {
   keyword: string;
@@ -901,6 +902,16 @@ export function analyzeInputSync(request: ScanRequest, isDemoRecord = false): Sc
           },
         ];
 
+  const mlStatus = {
+    status: 'pending_backend' as const,
+    label: { en: 'Pending Phase 4 FastAPI Integration', hi: 'चरण 4 बैकएंड एकीकरण प्रतीक्षित' },
+    note: {
+      en: 'Frontend-only demonstration mode: ML classifier is not connected yet and no synthetic ML scores are fabricated.',
+      hi: 'केवल फ्रंटएंड डेमो मोड: ML मॉडल अभी जुड़ा नहीं है और कोई नकली स्कोर नहीं दिखाया गया है।',
+    },
+    plannedEndpoint: 'POST /api/v1/analyze (FastAPI + scikit-learn)',
+  };
+
   return {
     id: `scan-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     timestamp: new Date().toISOString(),
@@ -910,21 +921,21 @@ export function analyzeInputSync(request: ScanRequest, isDemoRecord = false): Sc
     scamCategoryKey: scamCategory.key,
     scamCategory: scamCategory.label,
     verdict,
+    severity: computeRiskSeverity({
+      verdict,
+      riskScore,
+      scamCategoryKey: scamCategory.key,
+      ruleHits: allRules,
+      mlStatus,
+      isLocalFallback: false,
+    }),
     riskScore,
     summary,
     annotations: nonOverlapping,
     urlAnatomyList,
     ruleHits: allRules,
     supportingSignals,
-    mlStatus: {
-      status: 'pending_backend',
-      label: { en: 'Pending Phase 4 FastAPI Integration', hi: 'चरण 4 बैकएंड एकीकरण प्रतीक्षित' },
-      note: {
-        en: 'Frontend-only demonstration mode: ML classifier is not connected yet and no synthetic ML scores are fabricated.',
-        hi: 'केवल फ्रंटएंड डेमो मोड: ML मॉडल अभी जुड़ा नहीं है और कोई नकली स्कोर नहीं दिखाया गया है।',
-      },
-      plannedEndpoint: 'POST /api/v1/analyze (FastAPI + scikit-learn)',
-    },
+    mlStatus,
     isDemoRecord,
   };
 }

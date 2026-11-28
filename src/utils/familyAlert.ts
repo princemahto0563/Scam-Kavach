@@ -1,5 +1,6 @@
-import type { Language, ScanResult } from '../types/scan.ts';
+import type { Language, ScanResult, SeverityLevel } from '../types/scan.ts';
 import { pickText } from '../data/translations.ts';
+import { resolveScanSeverity } from './riskSeverity.ts';
 
 export interface FamilyAlertData {
   language: Language;
@@ -7,6 +8,8 @@ export interface FamilyAlertData {
   tagline: string;
   verdict: ScanResult['verdict'];
   verdictLabel: string;
+  severity: SeverityLevel;
+  severityLabel: string;
   riskScore: number;
   heuristicScoreLine: string;
   categoryLabel: string;
@@ -173,6 +176,9 @@ export function buildFamilyAlertData(result: ScanResult, language: Language): Fa
       ? 'धोखाधड़ी होने पर तुरंत 1930 पर कॉल करें या cybercrime.gov.in पर रिपोर्ट करें।'
       : 'If money is lost or targeted, call 1930 promptly or report on cybercrime.gov.in.';
 
+  const severityAssessment = resolveScanSeverity(result);
+  const severityLabel = pickText(severityAssessment.label, language);
+
   const shareMessageText =
     language === 'hi'
       ? [
@@ -180,6 +186,7 @@ export function buildFamilyAlertData(result: ScanResult, language: Language): Fa
           '',
           warningParagraph,
           '',
+          `• गंभीरता स्तर: ${severityLabel}`,
           `• श्रेणी: ${category}`,
           `• निर्णय: ${verdictLabel}`,
           `• ${heuristicScoreLine}`,
@@ -192,6 +199,7 @@ export function buildFamilyAlertData(result: ScanResult, language: Language): Fa
           '',
           warningParagraph,
           '',
+          `• Severity Level: ${severityLabel}`,
           `• Category: ${category}`,
           `• Verdict: ${verdictLabel}`,
           `• ${heuristicScoreLine}`,
@@ -211,6 +219,8 @@ export function buildFamilyAlertData(result: ScanResult, language: Language): Fa
     tagline,
     verdict: effectiveVerdict,
     verdictLabel,
+    severity: severityAssessment.level,
+    severityLabel,
     riskScore: result.riskScore,
     heuristicScoreLine,
     categoryLabel: category,

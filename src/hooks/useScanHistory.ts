@@ -2,22 +2,33 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { sampleMessages } from '../data/sampleMessages.ts';
 import { analyzeInputSync } from '../services/analyzerService.ts';
 import {
+  ApiClientError,
   clearBackendHistory,
   fetchHistoryFromBackend,
 } from '../services/apiClient.ts';
 import {
   applyRecordedScanToHistory,
+  getServerHistoryDeleteRestrictedMessage,
   isStaleHistoryRequest,
+  loadHistoryPersistencePref,
   reconcileAuthoritativeBackendHistory,
+  resolveClearHistoryScope,
+  sanitizeScanResultForHistoryPersistence,
+  saveHistoryPersistencePref,
   transitionHistoryOnBackendFailure,
+  transitionHistoryOnSharedHistoryDisabled,
   type HistorySourceState,
 } from '../utils/historyState.ts';
-import type { RiskLevel, ScanResult } from '../types/scan.ts';
+import type { Language, RiskLevel, ScanResult } from '../types/scan.ts';
 
 export type { HistorySourceState };
 
 export const HISTORY_STORAGE_KEY = 'scam_kavach_scan_history_v1';
 const LEGACY_HISTORY_KEYS = ['jaanch_scan_history_v2', 'jaanch_scan_history_v1'];
+
+export function isSharedServerHistoryDisabledError(err: unknown): boolean {
+  return err instanceof ApiClientError && err.status === 403;
+}
 
 export function buildSeedDemoHistory(): ScanResult[] {
   const now = Date.now();
@@ -59,10 +70,30 @@ export function migrateAndLoadHistory(
 ): ScanResult[] {
   try {
     const rawCurrent = storage.getItem(HISTORY_STORAGE_KEY);
-    if (rawCurrent) {
+    if (rawCurrent !== null) {
       const parsed = JSON.parse(rawCurrent) as ScanResult[];
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed;
+      if (Array.isArray(parsed)) {
+        // Sanitize all previously persisted rows before they enter application state.
+        const sanitized = parsed
+          .filter(
+            (item): item is ScanResult =>
+              Boolean(
+                item &&
+                  typeof item === 'object' &&
+                  typeof item.id === 'string' &&
+                  typeof item.input === 'string'
+              )
+          )
+          .map(sanitizeScanResultForHistoryPersistence);
+        const serialized = JSON.stringify(sanitized);
+        if (serialized !== rawCurrent) {
+          try {
+            storage.setItem(HISTORY_STORAGE_KEY, serialized);
+          } catch {
+            // Keep sanitized records in state even if persisting back hits quota/read-only errors
+          }
+        }
+        return sanitized;
       }
     }
 
@@ -71,11 +102,17 @@ export function migrateAndLoadHistory(
       if (!rawLegacy) continue;
       const parsedLegacy = JSON.parse(rawLegacy) as ScanResult[];
       if (Array.isArray(parsedLegacy) && parsedLegacy.length > 0) {
-        // Preserve all user scans verbatim; refresh pre-seeded demo records with calibrated scores
-        const userRecords = parsedLegacy.filter((item) => !item.isDemoRecord);
+        // Preserve all user scans with credentials masked; refresh pre-seeded demo records
+        const userRecords = parsedLegacy
+          .filter((item) => !item.isDemoRecord)
+          .map(sanitizeScanResultForHistoryPersistence);
         const migrated = [...userRecords, ...buildSeedDemoHistory()].slice(0, 25);
-        storage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(migrated));
-        LEGACY_HISTORY_KEYS.forEach((k) => storage.removeItem(k));
+        try {
+          storage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(migrated));
+          LEGACY_HISTORY_KEYS.forEach((k) => storage.removeItem(k));
+        } catch {
+          // Return sanitized migrated records even if storage write fails
+        }
         return migrated;
       }
     }
@@ -91,13 +128,24 @@ export interface VerdictQueryOutcome {
   error?: string;
 }
 
-export function useScanHistory() {
+export function useScanHistory(language: Language = 'en') {
   const [history, setHistory] = useState<ScanResult[]>([]);
   const [historySource, setHistorySource] = useState<HistorySourceState>('loading');
   const [isLoadingHistory, setIsLoadingHistory] = useState<boolean>(true);
   const [historyError, setHistoryError] = useState<string | null>(null);
+  const [saveHistoryEnabled, setSaveHistoryState] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? loadHistoryPersistencePref(window.localStorage) : true
+  );
   const requestSeqRef = useRef(0);
   const historySourceRef = useRef<HistorySourceState>('loading');
+  const serverHistoryDisabledRef = useRef<boolean>(false);
+
+  const setSaveHistoryEnabled = useCallback((enabled: boolean) => {
+    setSaveHistoryState(enabled);
+    if (typeof window !== 'undefined') {
+      saveHistoryPersistencePref(window.localStorage, enabled);
+    }
+  }, []);
 
   const getFallbackHistoryItems = useCallback((): ScanResult[] => {
     if (typeof window === 'undefined') {
@@ -116,7 +164,28 @@ export function useScanHistory() {
     []
   );
 
+  const syncServerHistoryAvailability = useCallback(
+    (enabled: boolean) => {
+      if (enabled) {
+        serverHistoryDisabledRef.current = false;
+        return;
+      }
+      serverHistoryDisabledRef.current = true;
+      if (historySourceRef.current !== 'local_only_privacy') {
+        requestSeqRef.current += 1;
+        commitTransition(transitionHistoryOnSharedHistoryDisabled(getFallbackHistoryItems()));
+        setIsLoadingHistory(false);
+      }
+    },
+    [commitTransition, getFallbackHistoryItems]
+  );
+
   const refreshFromBackend = useCallback(async (): Promise<boolean> => {
+    if (serverHistoryDisabledRef.current) {
+      commitTransition(transitionHistoryOnSharedHistoryDisabled(getFallbackHistoryItems()));
+      setIsLoadingHistory(false);
+      return false;
+    }
     const reqId = ++requestSeqRef.current;
     setIsLoadingHistory(true);
     try {
@@ -124,10 +193,16 @@ export function useScanHistory() {
       if (isStaleHistoryRequest(reqId, requestSeqRef.current)) {
         return false;
       }
+      serverHistoryDisabledRef.current = false;
       commitTransition(reconcileAuthoritativeBackendHistory(data.items));
       return true;
     } catch (err) {
       if (isStaleHistoryRequest(reqId, requestSeqRef.current)) {
+        return false;
+      }
+      if (isSharedServerHistoryDisabledError(err)) {
+        serverHistoryDisabledRef.current = true;
+        commitTransition(transitionHistoryOnSharedHistoryDisabled(getFallbackHistoryItems()));
         return false;
       }
       const msg = err instanceof Error ? err.message : 'Unable to fetch SQLite scan history';
@@ -142,12 +217,16 @@ export function useScanHistory() {
 
   const queryBackendByVerdict = useCallback(
     async (verdict?: RiskLevel): Promise<VerdictQueryOutcome> => {
+      if (serverHistoryDisabledRef.current || historySourceRef.current === 'local_only_privacy') {
+        return { ok: false, items: [], error: 'Shared server history is disabled in production.' };
+      }
       const reqId = ++requestSeqRef.current;
       try {
         const data = await fetchHistoryFromBackend({ verdict, limit: 100 });
         if (isStaleHistoryRequest(reqId, requestSeqRef.current)) {
           return { ok: false, items: [], error: 'Superseded by a newer history request.' };
         }
+        serverHistoryDisabledRef.current = false;
         historySourceRef.current = 'backend';
         setHistorySource('backend');
         setHistoryError(null);
@@ -159,12 +238,17 @@ export function useScanHistory() {
         if (isStaleHistoryRequest(reqId, requestSeqRef.current)) {
           return { ok: false, items: [], error: 'Superseded by a newer history request.' };
         }
+        if (isSharedServerHistoryDisabledError(err)) {
+          serverHistoryDisabledRef.current = true;
+          commitTransition(transitionHistoryOnSharedHistoryDisabled(getFallbackHistoryItems()));
+          return { ok: false, items: [], error: undefined };
+        }
         const msg = err instanceof Error ? err.message : 'Unable to query scan history by verdict.';
         setHistoryError(msg);
         return { ok: false, items: [], error: msg };
       }
     },
-    []
+    [commitTransition, getFallbackHistoryItems]
   );
 
   useEffect(() => {
@@ -173,10 +257,16 @@ export function useScanHistory() {
     fetchHistoryFromBackend({ limit: 100 })
       .then((data) => {
         if (cancelled || isStaleHistoryRequest(reqId, requestSeqRef.current)) return;
+        serverHistoryDisabledRef.current = false;
         commitTransition(reconcileAuthoritativeBackendHistory(data.items));
       })
       .catch((err) => {
         if (cancelled || isStaleHistoryRequest(reqId, requestSeqRef.current)) return;
+        if (isSharedServerHistoryDisabledError(err)) {
+          serverHistoryDisabledRef.current = true;
+          commitTransition(transitionHistoryOnSharedHistoryDisabled(getFallbackHistoryItems()));
+          return;
+        }
         const msg = err instanceof Error ? err.message : 'Unable to fetch SQLite scan history';
         commitTransition(transitionHistoryOnBackendFailure(msg, getFallbackHistoryItems()));
       })
@@ -191,31 +281,73 @@ export function useScanHistory() {
     };
   }, [commitTransition, getFallbackHistoryItems]);
 
-  // Keep offline localStorage updated only when operating in offline fallback mode
+  // Keep offline / privacy-mode browser localStorage updated only when persistence is enabled
   useEffect(() => {
-    if (historySource !== 'local_fallback' || typeof window === 'undefined') return;
+    if (
+      (historySource !== 'local_fallback' && historySource !== 'local_only_privacy') ||
+      !saveHistoryEnabled ||
+      typeof window === 'undefined'
+    ) {
+      return;
+    }
     try {
-      window.localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(history));
+      const sanitizedList = history.map(sanitizeScanResultForHistoryPersistence);
+      window.localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(sanitizedList));
     } catch {
       // Ignore storage quota errors
     }
-  }, [history, historySource]);
+  }, [history, historySource, saveHistoryEnabled]);
 
-  const addRecord = useCallback((record: ScanResult) => {
-    requestSeqRef.current += 1;
-    const nextSource: HistorySourceState =
-      record.analysisSource === 'backend' ? 'backend' : 'local_fallback';
-    historySourceRef.current = nextSource;
-    setHistorySource(nextSource);
-    if (nextSource === 'backend') {
-      setHistoryError(null);
-    }
-    setHistory((prev) => applyRecordedScanToHistory(prev, record).history);
-  }, []);
+  const addRecord = useCallback(
+    (record: ScanResult) => {
+      if (!saveHistoryEnabled) {
+        return;
+      }
+      requestSeqRef.current += 1;
+      const isLocalPrivacyMode =
+        serverHistoryDisabledRef.current || historySourceRef.current === 'local_only_privacy';
+      const nextSource: HistorySourceState = isLocalPrivacyMode
+        ? 'local_only_privacy'
+        : record.analysisSource === 'backend'
+          ? 'backend'
+          : 'local_fallback';
+      historySourceRef.current = nextSource;
+      setHistorySource(nextSource);
+      if (nextSource === 'backend' || nextSource === 'local_only_privacy') {
+        setHistoryError(null);
+      }
+      setHistory(
+        (prev) => applyRecordedScanToHistory(prev, record, true, isLocalPrivacyMode).history
+      );
+    },
+    [saveHistoryEnabled]
+  );
 
   const clearHistory = useCallback(async () => {
     const reqId = ++requestSeqRef.current;
     setHistoryError(null);
+
+    const clearScope = resolveClearHistoryScope(historySourceRef.current);
+    if (clearScope === 'local_only' || serverHistoryDisabledRef.current) {
+      if (typeof window !== 'undefined') {
+        try {
+          if (saveHistoryEnabled) {
+            window.localStorage.setItem(HISTORY_STORAGE_KEY, '[]');
+          } else {
+            window.localStorage.removeItem(HISTORY_STORAGE_KEY);
+          }
+        } catch {
+          // Ignore storage removal errors safely
+        }
+      }
+      commitTransition({
+        history: [],
+        historySource: serverHistoryDisabledRef.current ? 'local_only_privacy' : 'local_fallback',
+        historyError: null,
+      });
+      return true;
+    }
+
     try {
       await clearBackendHistory();
       if (isStaleHistoryRequest(reqId, requestSeqRef.current)) {
@@ -227,34 +359,42 @@ export function useScanHistory() {
       if (isStaleHistoryRequest(reqId, requestSeqRef.current)) {
         return false;
       }
-      if (historySourceRef.current === 'local_fallback') {
-        setHistory((prev) => {
-          const demosOnly = prev.filter((item) => item.isDemoRecord);
-          return demosOnly.length > 0 ? demosOnly : buildSeedDemoHistory();
-        });
-        return true;
+      if (err instanceof ApiClientError && err.status === 403) {
+        setHistoryError(getServerHistoryDeleteRestrictedMessage(language));
+        return false;
       }
       setHistoryError(
         err instanceof Error ? err.message : 'Unable to clear SQLite history on backend'
       );
       return false;
     }
-  }, [commitTransition]);
+  }, [commitTransition, language, saveHistoryEnabled]);
 
   const resetDemoData = useCallback(() => {
     requestSeqRef.current += 1;
+    const demoSeed = buildSeedDemoHistory();
+    if (typeof window !== 'undefined' && saveHistoryEnabled) {
+      try {
+        window.localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(demoSeed));
+      } catch {
+        // Ignore storage errors
+      }
+    }
     commitTransition({
-      history: buildSeedDemoHistory(),
-      historySource: 'local_fallback',
+      history: demoSeed,
+      historySource: serverHistoryDisabledRef.current ? 'local_only_privacy' : 'local_fallback',
       historyError: null,
     });
-  }, [commitTransition]);
+  }, [commitTransition, saveHistoryEnabled]);
 
   return {
     history,
     historySource,
     isLoadingHistory,
     historyError,
+    saveHistoryEnabled,
+    setSaveHistoryEnabled,
+    syncServerHistoryAvailability,
     refreshFromBackend,
     queryBackendByVerdict,
     addRecord,

@@ -1,10 +1,11 @@
 from __future__ import annotations
 
-from collections import deque
+from collections import OrderedDict, deque
 from datetime import datetime, timedelta, timezone
 from difflib import SequenceMatcher
 import json
 import re
+import threading
 import time
 from typing import Any
 from urllib.parse import quote, urljoin, urlparse
@@ -94,23 +95,63 @@ ADDITIONAL_OFFICIAL_TARGETS: tuple[tuple[str, str], ...] = (
     ("Reserve Bank of India (RBI)", "rbi.org.in"),
 )
 
-# Sliding-window rate limiter for uncached RDAP outbound lookups
+# Bounded sliding-window rate limiter with LRU eviction and expired-bucket pruning
 class RdapRateLimiter:
-    def __init__(self, max_requests: int = 20, window_seconds: int = 60) -> None:
+    def __init__(
+        self,
+        max_requests: int = 20,
+        window_seconds: int = 60,
+        max_keys: int = 2048,
+    ) -> None:
         self.max_requests = max_requests
         self.window_seconds = window_seconds
-        self._hits: dict[str, deque[float]] = {}
+        self.max_keys = max(1, max_keys)
+        self._lock = threading.RLock()
+        self._hits: OrderedDict[str, deque[float]] = OrderedDict()
+
+    def _prune_expired_locked(self, cutoff: float) -> None:
+        expired_keys: list[str] = []
+        for k, bucket in self._hits.items():
+            while bucket and bucket[0] < cutoff:
+                bucket.popleft()
+            if not bucket:
+                expired_keys.append(k)
+        for k in expired_keys:
+            del self._hits[k]
+
+    @property
+    def tracked_key_count(self) -> int:
+        with self._lock:
+            self._prune_expired_locked(time.monotonic() - self.window_seconds)
+            return len(self._hits)
 
     def allow(self, key: str) -> bool:
         now = time.monotonic()
-        bucket = self._hits.setdefault(key, deque())
         cutoff = now - self.window_seconds
-        while bucket and bucket[0] < cutoff:
-            bucket.popleft()
-        if len(bucket) >= self.max_requests:
-            return False
-        bucket.append(now)
-        return True
+        with self._lock:
+            existing = self._hits.get(key)
+            if existing is not None:
+                while existing and existing[0] < cutoff:
+                    existing.popleft()
+                if not existing:
+                    del self._hits[key]
+                    existing = None
+
+            if existing is None:
+                if len(self._hits) >= self.max_keys:
+                    self._prune_expired_locked(cutoff)
+                while len(self._hits) >= self.max_keys:
+                    self._hits.popitem(last=False)
+                self._hits[key] = deque([now])
+                return True
+
+            if len(existing) >= self.max_requests:
+                self._hits.move_to_end(key)
+                return False
+
+            existing.append(now)
+            self._hits.move_to_end(key)
+            return True
 
 
 rdap_rate_limiter = RdapRateLimiter(max_requests=20, window_seconds=60)
@@ -790,6 +831,7 @@ async def lookup_rdap_domain(
     client = http_client or httpx.AsyncClient(
         timeout=httpx.Timeout(connect=3.0, read=5.0, write=3.0, pool=3.0),
         follow_redirects=False,
+        trust_env=False,
     )
 
     try:

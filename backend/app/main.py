@@ -4,8 +4,19 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.feature_phone_routes import router as feature_phone_router
 from app.api.routes import router as v1_router
 from app.config import Settings, get_settings
+from app.core.domain_intel import RdapRateLimiter
 from app.core.ml_classifier import MlEngine
 from app.db.history_store import HistoryStore
+
+
+def _attach_rate_limiters(app_instance: FastAPI) -> None:
+    app_instance.state.analyze_rate_limiter = RdapRateLimiter(max_requests=45, window_seconds=60, max_keys=2048)
+    app_instance.state.history_read_rate_limiter = RdapRateLimiter(max_requests=60, window_seconds=60, max_keys=2048)
+    app_instance.state.history_delete_rate_limiter = RdapRateLimiter(max_requests=10, window_seconds=60, max_keys=1024)
+    app_instance.state.ocr_rate_limiter = RdapRateLimiter(max_requests=15, window_seconds=60, max_keys=2048)
+    app_instance.state.sandbox_rate_limiter = RdapRateLimiter(max_requests=10, window_seconds=60, max_keys=2048)
+    app_instance.state.blockchain_rate_limiter = RdapRateLimiter(max_requests=25, window_seconds=60, max_keys=2048)
+    app_instance.state.feature_phone_rate_limiter = RdapRateLimiter(max_requests=30, window_seconds=60, max_keys=2048)
 
 
 def create_app(custom_settings: Settings | None = None) -> FastAPI:
@@ -30,6 +41,8 @@ def create_app(custom_settings: Settings | None = None) -> FastAPI:
         openapi_url=None if is_prod else "/openapi.json",
         lifespan=lifespan,
     )
+    _attach_rate_limiters(app)
+    app.state.settings = settings
 
     cors_origin_regex = settings.cors_origin_regex.strip() or None
 

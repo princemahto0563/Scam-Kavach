@@ -1,11 +1,12 @@
 import re
 import unicodedata
 from typing import Literal
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 Language = Literal["en", "hi"]
 RiskLevel = Literal["SAFE", "SUSPICIOUS", "DANGEROUS"]
+SeverityLevel = Literal["LOW", "MEDIUM", "HIGH", "UNKNOWN", "UNAVAILABLE"]
 InputMode = Literal["empty", "url", "message", "mixed"]
 RedPenCategory = Literal[
     "urgent_threat",
@@ -146,6 +147,19 @@ class EvidenceAssessment(BaseModel):
     disagreeingSignals: list[LocalizedText] = Field(default_factory=list)
 
 
+class SeverityAssessment(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    level: SeverityLevel
+    label: LocalizedText
+    explanation: LocalizedText
+    guidance: LocalizedText
+    rationale: LocalizedText
+    scoreCaveat: LocalizedText
+    overrideTriggered: bool = False
+    overrideRuleIds: list[str] = Field(default_factory=list)
+
+
 class ScanResult(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -157,6 +171,7 @@ class ScanResult(BaseModel):
     scamCategoryKey: str
     scamCategory: LocalizedText
     verdict: RiskLevel
+    severity: SeverityAssessment | None = None
     riskScore: int = Field(..., ge=0, le=96)
     scoreType: str = "heuristic_rule_score"
     summary: LocalizedText
@@ -169,6 +184,22 @@ class ScanResult(BaseModel):
     evidenceAssessment: EvidenceAssessment | None = None
     isDemoRecord: bool = False
 
+    @model_validator(mode="after")
+    def ensure_severity_populated(self) -> "ScanResult":
+        if self.severity is None:
+            from app.core.risk_severity import compute_risk_severity
+
+            self.severity = compute_risk_severity(
+                verdict=self.verdict,
+                risk_score=self.riskScore,
+                scam_category_key=self.scamCategoryKey,
+                rule_hits=self.ruleHits,
+                ml_status=self.mlStatus,
+                evidence_assessment=self.evidenceAssessment,
+                is_local_fallback=False,
+            )
+        return self
+
 
 class HealthResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -180,6 +211,7 @@ class HealthResponse(BaseModel):
     mlStatus: Literal["active", "partial", "unavailable", "pending_training"]
     sqliteReady: bool
     storedHistoryCount: int
+    serverHistoryEnabled: bool = True
     zeroFetchPolicy: Literal["enforced"]
 
 
@@ -393,6 +425,7 @@ class FeaturePhoneSmsResponse(BaseModel):
     smsSent: bool = False
     language: Language
     verdict: RiskLevel
+    severity: SeverityAssessment | None = None
     riskScore: int = Field(..., ge=0, le=96)
     scamCategoryKey: str
     scamCategory: LocalizedText
@@ -403,6 +436,12 @@ class FeaturePhoneSmsResponse(BaseModel):
     maskedPhonesDetected: list[str] = Field(default_factory=list)
     mlStatus: MlClassificationStatus
     scanResult: ScanResult
+
+    @model_validator(mode="after")
+    def ensure_fp_severity_populated(self) -> "FeaturePhoneSmsResponse":
+        if self.severity is None:
+            self.severity = self.scanResult.severity
+        return self
 
 
 class IvrMenuOptionSummary(BaseModel):
@@ -482,3 +521,296 @@ class ThreatIntelResponse(BaseModel):
     checkedAt: str
     note: LocalizedText
     disclaimer: LocalizedText
+
+
+# ---------------------------------------------------------------------------
+# Blockchain Evidence Integrity Verification Schemas (Polygon Amoy Only)
+# ---------------------------------------------------------------------------
+BlockchainVerificationStatus = Literal[
+    "VERIFIED",
+    "MISMATCH",
+    "NOT_ANCHORED",
+    "VERIFICATION_UNAVAILABLE",
+]
+
+
+class CanonicalEntityCounts(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    urlCount: int = Field(default=0, ge=0, le=500)
+    maskedPhoneCount: int = Field(default=0, ge=0, le=500)
+    maskedUpiCount: int = Field(default=0, ge=0, le=500)
+
+
+class CanonicalEvidenceReport(BaseModel):
+    """Privacy-preserving non-PII canonical report summary used strictly off-chain to compute SHA-256."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    schemaVersion: Literal["scam-kavach.evidence-report.v1"] = "scam-kavach.evidence-report.v1"
+    reportId: str = Field(..., min_length=1, max_length=120)
+    scanTimestamp: str = Field(..., min_length=1, max_length=80)
+    language: Language
+    inputType: InputMode
+    verdict: RiskLevel
+    severity: SeverityLevel
+    riskScore: int = Field(..., ge=0, le=96)
+    scamCategoryKey: str = Field(..., min_length=1, max_length=80)
+    ruleIds: list[str] = Field(default_factory=list, max_length=50)
+    maskedFindingCategories: list[str] = Field(default_factory=list, max_length=50)
+    urlDigests: list[str] = Field(default_factory=list, max_length=50)
+    entityCounts: CanonicalEntityCounts = Field(default_factory=CanonicalEntityCounts)
+    ocrUsed: bool = False
+    containsPaymentQr: bool = False
+    complaintDraftSha256: str = Field(..., min_length=66, max_length=66)
+
+    @field_validator("ruleIds", "maskedFindingCategories")
+    @classmethod
+    def bound_canonical_slugs(cls, items: list[str]) -> list[str]:
+        for item in items:
+            if len(item) > 80:
+                raise ValueError("Canonical tag entries must not exceed 80 characters.")
+        return items
+
+    @field_validator("urlDigests")
+    @classmethod
+    def validate_url_digests_format(cls, items: list[str]) -> list[str]:
+        for item in items:
+            if not re.match(r"^0x[a-f0-9]{64}$", item.lower()):
+                raise ValueError("Each URL digest must be a 32-byte 0x hex SHA-256 string.")
+        return items
+
+    @field_validator("complaintDraftSha256")
+    @classmethod
+    def validate_draft_sha256_format(cls, v: str) -> str:
+        if not re.match(r"^0x[a-f0-9]{64}$", v.lower()):
+            raise ValueError("complaintDraftSha256 must be a valid 32-byte 0x hex SHA-256 string.")
+        return v.lower()
+
+
+class CanonicalDigestRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    report: CanonicalEvidenceReport
+
+
+class CanonicalDigestResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    schemaVersion: Literal["scam-kavach.evidence-report.v1"]
+    canonicalJson: str
+    sha256Digest: str
+    onChainPayloadBytes: int = 32
+    contractCalldata: str
+    privacyGuarantee: LocalizedText
+
+
+class BlockchainStatusResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    network: str
+    chainId: int
+    rpcConfigured: bool
+    contractAddress: str | None = None
+    serverSignerConfigured: bool
+    anchorMode: Literal["server_signer", "wallet_only", "unconfigured"]
+    verifyMode: Literal["backend_rpc", "wallet_rpc", "unconfigured"]
+    explorerBaseUrl: str
+    anchorCalldataSelector: str
+    verifyCalldataSelector: str
+    integrityDisclaimer: LocalizedText
+
+
+class BlockchainAnchorRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    digest: str = Field(..., min_length=66, max_length=66)
+    userConsent: bool = False
+    privacyAcknowledged: bool = False
+
+
+class BlockchainAnchorResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: Literal[
+        "anchored",
+        "already_anchored",
+        "consent_required",
+        "not_configured",
+        "wallet_required",
+        "failed",
+        "unavailable",
+    ]
+    anchored: bool = False
+    digest: str
+    network: str
+    chainId: int
+    contractAddress: str | None = None
+    txHash: str | None = None
+    explorerUrl: str | None = None
+    calldata: str | None = None
+    submitter: str | None = None
+    anchoredAt: int | None = None
+    blockNumber: int | None = None
+    message: LocalizedText
+    integrityDisclaimer: LocalizedText
+
+
+class BlockchainVerifyRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    report: CanonicalEvidenceReport | None = None
+    digest: str | None = Field(default=None, min_length=66, max_length=66)
+    expectedDigest: str | None = Field(default=None, min_length=66, max_length=66)
+    txHash: str | None = Field(default=None, min_length=66, max_length=66)
+
+    @field_validator("digest", "expectedDigest", "txHash")
+    @classmethod
+    def validate_optional_bytes32_hex(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        if not re.match(r"^0x[a-fA-F0-9]{64}$", v):
+            raise ValueError("Value must be a valid 32-byte 0x hex string.")
+        return v.lower()
+
+
+class BlockchainVerifyResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: BlockchainVerificationStatus
+    verified: bool = False
+    recomputedDigest: str
+    expectedDigest: str | None = None
+    network: str
+    chainId: int
+    contractAddress: str | None = None
+    txHash: str | None = None
+    explorerUrl: str | None = None
+    submitter: str | None = None
+    anchoredAt: int | None = None
+    blockNumber: int | None = None
+    headline: LocalizedText
+    explanation: LocalizedText
+    integrityDisclaimer: LocalizedText
+
+
+PrivacyMode = Literal["masked", "unmasked"]
+ZERO_BYTES32_HEX = "0x" + ("0" * 64)
+
+
+class CanonicalEvidenceSnapshotV2(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    schemaVersion: Literal["scam-kavach.evidence-report.v2"] = "scam-kavach.evidence-report.v2"
+    reportId: str = Field(..., min_length=1, max_length=120)
+    scanTimestamp: str = Field(..., min_length=1, max_length=80)
+    language: Language
+    inputType: InputMode
+    verdict: RiskLevel
+    severity: SeverityLevel
+    riskScore: int = Field(..., ge=0, le=96)
+    scamCategoryKey: str = Field(..., min_length=1, max_length=80)
+    privacyMode: PrivacyMode = "masked"
+    submittedText: str = Field(default="", max_length=4000, repr=False)
+    urls: list[str] = Field(default_factory=list, max_length=50, repr=False)
+    phoneNumbers: list[str] = Field(default_factory=list, max_length=50, repr=False)
+    upiIds: list[str] = Field(default_factory=list, max_length=50, repr=False)
+    ruleIds: list[str] = Field(default_factory=list, max_length=50)
+    ruleHitsSummary: list[str] = Field(default_factory=list, max_length=50)
+    annotationCategories: list[str] = Field(default_factory=list, max_length=50)
+    findingPhrases: list[str] = Field(default_factory=list, max_length=50, repr=False)
+    entityCounts: CanonicalEntityCounts = Field(default_factory=CanonicalEntityCounts)
+    ocrUsed: bool = False
+    ocrText: str = Field(default="", max_length=5000, repr=False)
+    containsPaymentQr: bool = False
+    qrPayloads: list[str] = Field(default_factory=list, max_length=25, repr=False)
+    complaintDraft: str = Field(default="", max_length=8000, repr=False)
+
+    @field_validator(
+        "reportId",
+        "scanTimestamp",
+        "scamCategoryKey",
+        "submittedText",
+        "ocrText",
+        "complaintDraft",
+    )
+    @classmethod
+    def normalize_v2_strings(cls, v: str) -> str:
+        cleaned = CONTROL_CHARS_RE.sub("", v)
+        return unicodedata.normalize("NFC", cleaned)
+
+
+class RedactedCanonicalEnvelopeV2(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    schemaVersion: Literal["scam-kavach.evidence-report.v2"] = "scam-kavach.evidence-report.v2"
+    bundleNonce: str = Field(..., min_length=66, max_length=66)
+    metaCommitment: str = Field(..., min_length=66, max_length=66)
+    urlsCommitment: str = Field(..., min_length=66, max_length=66)
+    findingsCommitment: str = Field(..., min_length=66, max_length=66)
+    entitiesCommitment: str = Field(..., min_length=66, max_length=66)
+    draftCommitment: str = Field(..., min_length=66, max_length=66)
+
+    @field_validator(
+        "bundleNonce",
+        "metaCommitment",
+        "urlsCommitment",
+        "findingsCommitment",
+        "entitiesCommitment",
+        "draftCommitment",
+    )
+    @classmethod
+    def validate_nonzero_bytes32(cls, v: str) -> str:
+        if not re.match(r"^0x[a-fA-F0-9]{64}$", v) or v.lower() == ZERO_BYTES32_HEX:
+            raise ValueError("Commitment value must be a valid non-zero 32-byte 0x hex string.")
+        return v.lower()
+
+
+class V2EphemeralSecrets(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    bundleNonce: str = Field(..., min_length=66, max_length=66, repr=False)
+    commitmentKey: str = Field(..., min_length=66, max_length=66, repr=False)
+
+    @field_validator("bundleNonce", "commitmentKey")
+    @classmethod
+    def validate_nonzero_secret_hex(cls, v: str) -> str:
+        if not re.match(r"^0x[a-fA-F0-9]{64}$", v) or v.lower() == ZERO_BYTES32_HEX:
+            raise ValueError("Secret hex must be a valid non-zero 32-byte 0x hex string.")
+        return v.lower()
+
+
+class CanonicalV2CommitmentRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    snapshot: CanonicalEvidenceSnapshotV2
+    bundleNonce: str | None = Field(default=None, min_length=66, max_length=66, repr=False)
+    commitmentKey: str | None = Field(default=None, min_length=66, max_length=66, repr=False)
+
+    @field_validator("bundleNonce", "commitmentKey")
+    @classmethod
+    def validate_optional_nonzero_secret(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        if not re.match(r"^0x[a-fA-F0-9]{64}$", v) or v.lower() == ZERO_BYTES32_HEX:
+            raise ValueError("Commitment secret/nonce must be a non-zero 32-byte 0x hex string.")
+        return v.lower()
+
+    @model_validator(mode="after")
+    def validate_secret_pair(self) -> "CanonicalV2CommitmentRequest":
+        if (self.bundleNonce is None) != (self.commitmentKey is None):
+            raise ValueError("Provide both bundleNonce and commitmentKey together, or omit both to generate CSRNG secrets.")
+        return self
+
+
+class CanonicalV2CommitmentResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    schemaVersion: Literal["scam-kavach.evidence-report.v2"] = "scam-kavach.evidence-report.v2"
+    redactedCanonicalJson: str
+    redactedEnvelope: RedactedCanonicalEnvelopeV2
+    anchorDigest: str
+    onChainPayloadBytes: int
+    contractCalldata: str
+    ephemeralSecrets: V2EphemeralSecrets | None = Field(default=None, repr=False)
+    privacyGuarantee: LocalizedText

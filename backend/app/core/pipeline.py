@@ -14,6 +14,7 @@ from app.core.risk_scorer import (
     calculate_calibrated_risk_score,
     classify_verdict,
 )
+from app.core.risk_severity import compute_risk_severity
 from app.core.url_analyzer import (
     analyze_single_url,
     detect_input_type,
@@ -167,6 +168,16 @@ def run_analysis_pipeline(request: ScanRequest, ml_engine: MlEngine | None = Non
         ml_status=ml_status,
     )
 
+    severity_assessment = compute_risk_severity(
+        verdict=verdict,
+        risk_score=risk_score,
+        scam_category_key=scam_cat_key,
+        rule_hits=all_rules,
+        ml_status=ml_status,
+        evidence_assessment=evidence_assessment,
+        is_local_fallback=False,
+    )
+
     now_iso = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
     return ScanResult(
         id=f"scan-{uuid.uuid4().hex[:10]}",
@@ -177,6 +188,7 @@ def run_analysis_pipeline(request: ScanRequest, ml_engine: MlEngine | None = Non
         scamCategoryKey=scam_cat_key,
         scamCategory=scam_cat_label,
         verdict=verdict,
+        severity=severity_assessment,
         riskScore=risk_score,
         scoreType="heuristic_rule_score",
         summary=build_verdict_summary(verdict, len(all_rules), len(annotations)),

@@ -23,6 +23,7 @@ import {
   type DomainIntelLookupMap,
   type OcrEvidenceContext,
 } from '../../utils/reportKit';
+import { SeverityBadge } from '../common/SeverityBadge';
 
 interface ReportKitPanelProps {
   result: ScanResult;
@@ -30,6 +31,7 @@ interface ReportKitPanelProps {
   ocrEvidence?: OcrEvidenceContext | null;
   domainIntelByUrl?: DomainIntelLookupMap;
   onOpenEmergencyMode?: () => void;
+  onComplaintDraftChange?: (draft: string) => void;
 }
 
 export function ReportKitPanel({
@@ -38,6 +40,7 @@ export function ReportKitPanel({
   ocrEvidence = null,
   domainIntelByUrl = {},
   onOpenEmergencyMode,
+  onComplaintDraftChange,
 }: ReportKitPanelProps) {
   const [reportLangOverride, setReportLangOverride] = useState<Language | null>(null);
   const [includeUnmasked, setIncludeUnmasked] = useState(false);
@@ -76,6 +79,10 @@ export function ReportKitPanel({
   );
 
   const editedDraft = customDraftByLang[activeLang] ?? report.complaintDraft;
+
+  useEffect(() => {
+    onComplaintDraftChange?.(editedDraft);
+  }, [editedDraft, onComplaintDraftChange]);
 
   const setTransientFeedback = (kind: 'pdf' | 'draft' | 'summary') => {
     setFeedback(kind);
@@ -322,11 +329,14 @@ export function ReportKitPanel({
                 {report.headerBrand} — {report.headerTagline}
               </p>
             </div>
-            <span
-              className={`inline-flex items-center rounded border px-2.5 py-1 text-xs font-bold ${verdictBadgeClass}`}
-            >
-              {report.verdictLabel} ({report.riskScore}/100)
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <SeverityBadge level={report.severity} language={activeLang} compact />
+              <span
+                className={`inline-flex items-center rounded border px-2.5 py-1 text-xs font-bold ${verdictBadgeClass}`}
+              >
+                {report.verdictLabel} ({report.riskScore}/100)
+              </span>
+            </div>
           </div>
 
           <dl className="grid gap-2.5 text-xs sm:grid-cols-2">
@@ -344,11 +354,37 @@ export function ReportKitPanel({
               </dt>
               <dd className="mt-1 font-semibold text-[#14213D]">{report.scamCategory}</dd>
             </div>
+            <div className="rounded border border-[#EFEAE0] bg-[#FAF8F3] p-2.5 sm:col-span-2">
+              <dt className="font-semibold text-[#475569]">
+                {isHi ? 'केंद्रीकृत गंभीरता व सुरक्षा मार्गदर्शन' : 'Centralized Risk Severity & Action Guidance'}
+              </dt>
+              <dd className="mt-1 text-[#14213D]">
+                <strong>{report.severityLabel}:</strong> {report.severityGuidance}
+              </dd>
+            </div>
           </dl>
 
           <p className="mt-3 rounded border border-[#D6CFC2] bg-[#FAF8F3] px-3 py-2 text-xs leading-relaxed text-[#475569]">
             {report.assessmentDisclaimer}
           </p>
+          <div className="no-print mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded border border-[#14213D]/20 bg-[#FAF6EE] px-3 py-2 text-xs">
+            <span className="font-semibold text-[#14213D]">
+              {isHi
+                ? 'ब्लॉकचेन साक्ष्य अखंडता: नीचे इस रिपोर्ट का केवल SHA-256 डाइजेस्ट Amoy पर एंकर या सत्यापित करें।'
+                : 'Cryptographic Integrity Proof: Anchor or verify this report digest on Polygon Amoy below.'}
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                document
+                  .getElementById('blockchain-evidence-verification')
+                  ?.scrollIntoView({ behavior: 'smooth' })
+              }
+              className="rounded border border-[#14213D] bg-white px-2.5 py-1 text-[11px] font-bold text-[#14213D] hover:bg-[#F1ECE3]"
+            >
+              {isHi ? 'ब्लॉकचेन सत्यापन खोलें' : 'Go to Blockchain Verification'}
+            </button>
+          </div>
         </div>
 
         {/* SECTION 2: Evidence */}
@@ -721,6 +757,19 @@ export function ReportKitPanel({
             {pdfError && (
               <p className="mt-2 text-xs font-semibold text-[#B91C1C]">{pdfError}</p>
             )}
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded border border-[#D6CFC2] bg-[#FAF7F2] px-3 py-2 text-[11px] text-[#334155]">
+              <span>
+                {isHi
+                  ? 'निजी ऑफ-चेन v2 सत्यापन बंडल (.json) और Polygon Amoy टाइमस्टैम्प प्रमाण के लिए नीचे ब्लॉकचेन अनुभाग देखें।'
+                  : 'Need a private verifiable v2 JSON evidence bundle or timestamp anchor? Use Blockchain Evidence Verification (Privacy v2) below.'}
+              </span>
+              <a
+                href="#blockchain-evidence-verification"
+                className="font-bold text-[#14213D] underline hover:text-[#D97706]"
+              >
+                {isHi ? 'v2 बंडल व सत्यापन खोलें' : 'Open v2 Bundle & Verify'}
+              </a>
+            </div>
           </div>
         </div>
       </div>

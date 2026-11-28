@@ -4,6 +4,19 @@ export type AppSection = 'analyze' | 'report' | 'history' | 'feature_phone' | 'l
 
 export type RiskLevel = 'SAFE' | 'SUSPICIOUS' | 'DANGEROUS';
 
+export type SeverityLevel = 'LOW' | 'MEDIUM' | 'HIGH' | 'UNKNOWN' | 'UNAVAILABLE';
+
+export interface SeverityAssessment {
+  level: SeverityLevel;
+  label: LocalizedText;
+  explanation: LocalizedText;
+  guidance: LocalizedText;
+  rationale: LocalizedText;
+  scoreCaveat: LocalizedText;
+  overrideTriggered: boolean;
+  overrideRuleIds: string[];
+}
+
 export type InputMode = 'empty' | 'url' | 'message' | 'mixed';
 
 export interface LocalizedText {
@@ -126,6 +139,7 @@ export interface ScanResult {
   scamCategoryKey: string;
   scamCategory: LocalizedText;
   verdict: RiskLevel;
+  severity?: SeverityAssessment;
   riskScore: number;
   scoreType?: string;
   summary: LocalizedText;
@@ -148,6 +162,7 @@ export interface HealthResponse {
   mlStatus: 'active' | 'partial' | 'unavailable' | 'pending_training';
   sqliteReady: boolean;
   storedHistoryCount: number;
+  serverHistoryEnabled?: boolean;
   zeroFetchPolicy: 'enforced';
 }
 
@@ -336,6 +351,7 @@ export interface FeaturePhoneSmsResponse {
   smsSent: boolean;
   language: Language;
   verdict: RiskLevel;
+  severity?: SeverityAssessment;
   riskScore: number;
   scamCategoryKey: string;
   scamCategory: LocalizedText;
@@ -346,6 +362,102 @@ export interface FeaturePhoneSmsResponse {
   maskedPhonesDetected: string[];
   mlStatus: MlClassificationStatus;
   scanResult: ScanResult;
+}
+
+export type BlockchainVerificationStatus =
+  | 'VERIFIED'
+  | 'MISMATCH'
+  | 'NOT_ANCHORED'
+  | 'VERIFICATION_UNAVAILABLE';
+
+export interface CanonicalEntityCounts {
+  urlCount: number;
+  maskedPhoneCount: number;
+  maskedUpiCount: number;
+}
+
+export interface CanonicalEvidenceReport {
+  schemaVersion: 'scam-kavach.evidence-report.v1';
+  reportId: string;
+  scanTimestamp: string;
+  language: Language;
+  inputType: InputMode;
+  verdict: RiskLevel;
+  severity: SeverityLevel;
+  riskScore: number;
+  scamCategoryKey: string;
+  ruleIds: string[];
+  maskedFindingCategories: string[];
+  urlDigests: string[];
+  entityCounts: CanonicalEntityCounts;
+  ocrUsed: boolean;
+  containsPaymentQr: boolean;
+  complaintDraftSha256: string;
+}
+
+export interface CanonicalDigestResponse {
+  schemaVersion: 'scam-kavach.evidence-report.v1';
+  canonicalJson: string;
+  sha256Digest: string;
+  onChainPayloadBytes: number;
+  contractCalldata: string;
+  privacyGuarantee: LocalizedText;
+}
+
+export interface BlockchainStatusResponse {
+  network: string;
+  chainId: number;
+  rpcConfigured: boolean;
+  contractAddress: string | null;
+  serverSignerConfigured: boolean;
+  anchorMode: 'server_signer' | 'wallet_only' | 'unconfigured';
+  verifyMode: 'backend_rpc' | 'wallet_rpc' | 'unconfigured';
+  explorerBaseUrl: string;
+  anchorCalldataSelector: string;
+  verifyCalldataSelector: string;
+  integrityDisclaimer: LocalizedText;
+}
+
+export interface BlockchainAnchorResponse {
+  status:
+    | 'anchored'
+    | 'already_anchored'
+    | 'consent_required'
+    | 'not_configured'
+    | 'wallet_required'
+    | 'failed'
+    | 'unavailable';
+  anchored: boolean;
+  digest: string;
+  network: string;
+  chainId: number;
+  contractAddress: string | null;
+  txHash?: string | null;
+  explorerUrl?: string | null;
+  calldata?: string | null;
+  submitter?: string | null;
+  anchoredAt?: number | null;
+  blockNumber?: number | null;
+  message: LocalizedText;
+  integrityDisclaimer: LocalizedText;
+}
+
+export interface BlockchainVerifyResponse {
+  status: BlockchainVerificationStatus;
+  verified: boolean;
+  recomputedDigest: string;
+  expectedDigest?: string | null;
+  network: string;
+  chainId: number;
+  contractAddress: string | null;
+  txHash?: string | null;
+  explorerUrl?: string | null;
+  submitter?: string | null;
+  anchoredAt?: number | null;
+  blockNumber?: number | null;
+  headline: LocalizedText;
+  explanation: LocalizedText;
+  integrityDisclaimer: LocalizedText;
 }
 
 export interface IvrMenuOptionSummary {
@@ -376,4 +488,109 @@ export interface IvrOptionDetailResponse {
   keyTakeaway: LocalizedText;
   helplineNote: LocalizedText;
   disclaimer: LocalizedText;
+}
+
+export type PrivacyMode = 'masked' | 'unmasked';
+
+export interface CanonicalEvidenceSnapshotV2 {
+  schemaVersion: 'scam-kavach.evidence-report.v2';
+  reportId: string;
+  scanTimestamp: string;
+  language: Language;
+  inputType: InputMode;
+  verdict: RiskLevel;
+  severity: SeverityLevel;
+  riskScore: number;
+  scamCategoryKey: string;
+  privacyMode: PrivacyMode;
+  submittedText: string;
+  urls: string[];
+  phoneNumbers: string[];
+  upiIds: string[];
+  ruleIds: string[];
+  ruleHitsSummary: string[];
+  annotationCategories: string[];
+  findingPhrases: string[];
+  entityCounts: CanonicalEntityCounts;
+  ocrUsed: boolean;
+  ocrText: string;
+  containsPaymentQr: boolean;
+  qrPayloads: string[];
+  complaintDraft: string;
+}
+
+export interface RedactedCanonicalEnvelopeV2 {
+  schemaVersion: 'scam-kavach.evidence-report.v2';
+  bundleNonce: string;
+  metaCommitment: string;
+  urlsCommitment: string;
+  findingsCommitment: string;
+  entitiesCommitment: string;
+  draftCommitment: string;
+}
+
+export interface V2CommitmentSecrets {
+  bundleNonce: string;
+  commitmentKey: string;
+}
+
+export interface V2CommitmentResult {
+  schemaVersion: 'scam-kavach.evidence-report.v2';
+  redactedCanonicalJson: string;
+  redactedEnvelope: RedactedCanonicalEnvelopeV2;
+  anchorDigest: string;
+  onChainPayloadBytes: number;
+  contractCalldata: string;
+  secrets: V2CommitmentSecrets;
+  privacyGuarantee: LocalizedText;
+}
+
+export interface EvidenceBundleChainRecord {
+  network: string;
+  chainId: number;
+  contractAddress: string | null;
+  txHash: string | null;
+  explorerUrl: string | null;
+  submitter?: string | null;
+  blockNumber?: number | null;
+}
+
+export type BundleExportMode = 'redacted_proof' | 'portable_masked_snapshot';
+
+export interface RedactedMetadataV2 {
+  schemaVersion: 'scam-kavach.evidence-report.v2';
+  reportId: string;
+  scanTimestamp: string;
+  language: Language;
+  inputType: InputMode;
+  verdict: RiskLevel;
+  severity: SeverityLevel;
+  riskScore: number;
+  scamCategoryKey: string;
+  privacyMode: PrivacyMode;
+}
+
+export interface EvidenceBundleV2 {
+  schemaVersion: 'scam-kavach.evidence-report.v2';
+  bundleType: 'redacted-offchain-verification-bundle' | 'private-offchain-verification-bundle';
+  exportMode: BundleExportMode;
+  exportedAt: string;
+  privacyWarning: string;
+  verificationInstructions: LocalizedText;
+  redactedMetadata: RedactedMetadataV2;
+  snapshot?: CanonicalEvidenceSnapshotV2;
+  secrets: V2CommitmentSecrets;
+  redactedEnvelope: RedactedCanonicalEnvelopeV2;
+  anchorDigest: string;
+  chainRecord: EvidenceBundleChainRecord;
+}
+
+export interface V2BundleIntegrityCheck {
+  matched: boolean;
+  verificationScope: 'full_snapshot' | 'redacted_proof_and_metadata' | 'candidate_override';
+  recomputedAnchorDigest: string;
+  recomputedEnvelope: RedactedCanonicalEnvelopeV2;
+  mismatchedSections: string[];
+  candidateDraftMatched?: boolean | null;
+  candidateUrlsMatched?: boolean | null;
 }

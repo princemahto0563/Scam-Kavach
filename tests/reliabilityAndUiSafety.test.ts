@@ -87,7 +87,7 @@ test('Out-of-order async history responses cannot overwrite newer history state'
 test('Duplicate scan input after DB reset is never suppressed from saving and reconciles with backend', () => {
   const homeSrc = fs.readFileSync(path.join(ROOT, 'src/pages/HomePage.tsx'), 'utf8');
   assert.equal(homeSrc.includes('isDuplicateConsecutiveBackendInput'), false);
-  assert.ok(homeSrc.includes('saveToHistory: true'));
+  assert.ok(homeSrc.includes('saveToHistory: saveHistoryEnabled'));
 
   const priorScan = makeBackendScan('scan-before-reset', 'http://sbi-kyc-dup.xyz/verify');
   const freshRescan = makeBackendScan('scan-after-reset', 'http://sbi-kyc-dup.xyz/verify');

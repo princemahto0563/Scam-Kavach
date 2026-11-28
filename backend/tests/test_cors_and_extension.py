@@ -59,6 +59,29 @@ def test_cors_allows_configured_https_origin_and_chrome_extension_origin(tmp_pat
 def test_extension_style_analyze_without_saving_history(tmp_path: Path) -> None:
     ext_origin = "chrome-extension://abcdefghijklmnopabcdefghijklmnop"
 
+    # 1. Non-production mode with SQLite history enabled: saveToHistory=False must leave DB empty.
+    dev_settings = Settings(
+        app_env="test",
+        sqlite_db_path=str(tmp_path / "ext_dev_test.db"),
+        cors_origins="https://scamkavach.example.com",
+    )
+    with TestClient(create_app(dev_settings)) as dev_client:
+        dev_resp = dev_client.post(
+            "/api/v1/analyze",
+            headers={"Origin": ext_origin},
+            json={
+                "input": "http://sbi-kyc-update-alert.top/verify-pan",
+                "language": "en",
+                "saveToHistory": False,
+            },
+        )
+        assert dev_resp.status_code == 200
+        assert dev_resp.headers.get("access-control-allow-origin") == ext_origin
+        hist = dev_client.get("/api/v1/history")
+        assert hist.status_code == 200
+        assert hist.json()["total"] == 0
+
+    # 2. Public production mode: extension analyze works, nothing persists, and GET /history is disabled (403).
     with _make_prod_client(tmp_path) as client:
         resp = client.post(
             "/api/v1/analyze",
@@ -75,11 +98,8 @@ def test_extension_style_analyze_without_saving_history(tmp_path: Path) -> None:
         assert body["verdict"] in ("SUSPICIOUS", "DANGEROUS")
         assert body["riskScore"] > 0
 
-        # Active browser tab URLs inspected from extension popup with saveToHistory=False
-        # must not persist silently to scan history.
-        hist = client.get("/api/v1/history")
-        assert hist.status_code == 200
-        assert hist.json()["total"] == 0
+        hist_prod = client.get("/api/v1/history")
+        assert hist_prod.status_code == 403
 
 
 def test_production_mode_disables_docs_and_sets_no_store_headers(tmp_path: Path) -> None:

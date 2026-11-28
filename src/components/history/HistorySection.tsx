@@ -10,6 +10,8 @@ import {
 } from '../../utils/historyState';
 import { SectionHeading } from '../common/SectionHeading';
 import { RiskBadge } from '../common/RiskBadge';
+import { SeverityBadge } from '../common/SeverityBadge';
+import { resolveScanSeverity } from '../../utils/riskSeverity';
 
 interface HistorySectionProps {
   history: ScanResult[];
@@ -17,6 +19,8 @@ interface HistorySectionProps {
   isLoading: boolean;
   historyError: string | null;
   language: Language;
+  saveHistoryEnabled?: boolean;
+  onToggleSaveHistory?: (enabled: boolean) => void;
   onInspectRecord: (record: ScanResult) => void;
   onClearHistory: () => void;
   onResetDemoData: () => void;
@@ -31,6 +35,8 @@ export const HistorySection: React.FC<HistorySectionProps> = ({
   isLoading,
   historyError,
   language,
+  saveHistoryEnabled = true,
+  onToggleSaveHistory,
   onInspectRecord,
   onClearHistory,
   onResetDemoData,
@@ -129,7 +135,12 @@ export const HistorySection: React.FC<HistorySectionProps> = ({
   const subtitleText =
     historySource === 'backend'
       ? pickText(translations.history.sqliteNotice, language)
-      : pickText(translations.history.fallbackNotice, language);
+      : historySource === 'local_only_privacy'
+        ? pickText(translations.history.localOnlyPrivacyNotice, language)
+        : pickText(translations.history.fallbackNotice, language);
+
+  const isLocalBrowserHistory =
+    historySource === 'local_only_privacy' || historySource === 'local_fallback';
 
   return (
     <section id="history">
@@ -139,28 +150,35 @@ export const HistorySection: React.FC<HistorySectionProps> = ({
         subtitle={subtitleText}
         rightSlot={
           <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={onRefreshHistory}
-              disabled={isLoading}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded border border-[#D6CFC2] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[#14213D] hover:border-[#14213D] disabled:opacity-50"
-            >
-              <RefreshCw
-                className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`}
-                aria-hidden="true"
-              />
-              <span>{pickText(translations.history.refreshBtn, language)}</span>
-            </button>
+            {historySource === 'backend' && (
+              <button
+                type="button"
+                onClick={onRefreshHistory}
+                disabled={isLoading}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded border border-[#D6CFC2] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[#14213D] hover:border-[#14213D] disabled:opacity-50"
+              >
+                <RefreshCw
+                  className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`}
+                  aria-hidden="true"
+                />
+                <span>{pickText(translations.history.refreshBtn, language)}</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={onClearHistory}
               disabled={history.length === 0}
+              data-testid="clear-history-btn"
               className="inline-flex min-h-[36px] items-center gap-1.5 rounded border border-[#D6CFC2] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[#475569] hover:border-[#14213D] hover:text-[#14213D] disabled:cursor-not-allowed disabled:opacity-45"
             >
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{pickText(translations.history.clearCustom, language)}</span>
+              <span>
+                {isLocalBrowserHistory
+                  ? pickText(translations.history.clearCustom, language)
+                  : pickText(translations.history.clearServerDev, language)}
+              </span>
             </button>
-            {historySource === 'local_fallback' && (
+            {isLocalBrowserHistory && (
               <button
                 type="button"
                 onClick={onResetDemoData}
@@ -186,6 +204,48 @@ export const HistorySection: React.FC<HistorySectionProps> = ({
               : `${pickText(translations.backendStatus.offlineTitle, language)} (${historyError})`}
         </p>
       )}
+
+      {/* History Persistence & Privacy Control */}
+      <div className="mb-4 rounded-lg border border-[#D6CFC2] bg-[#FAF7F2] p-3.5 text-xs text-[#334155]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="font-bold text-[#14213D]">
+              {language === 'hi'
+                ? 'इतिहास सहेजने और डेटा गोपनीयता नियंत्रण'
+                : 'History Storage & Privacy Controls'}
+            </p>
+            <p className="mt-0.5 leading-relaxed">
+              {historySource === 'local_only_privacy'
+                ? language === 'hi'
+                  ? 'प्रोडक्शन गोपनीयता: सर्वर पर साझा इतिहास बंद है ताकि कोई दूसरा व्यक्ति आपकी जाँच न देख सके और न हटा सके। आपके स्कैन (OTP/PIN/पासवर्ड/UPI मास्क करके) केवल इसी ब्राउज़र में रहते हैं, और सर्वर-व्यापी हटाने का कोई एडमिन टोकन ब्राउज़र में नहीं भेजा जाता।'
+                  : 'Production Privacy: Shared server history is disabled on the backend so other visitors can never read or delete your scans. When enabled, scans (with OTPs, PINs, passwords, UPIs & phones masked) stay strictly in this browser, and clearing removes local browser data only. No server admin credentials exist in frontend code.'
+                : language === 'hi'
+                  ? 'सक्रिय रहने पर, OTP, PIN, पासवर्ड, UPI और फ़ोन नंबर सहेजने से पहले मास्क किए जाते हैं (सक्रिय जांच रिपोर्ट या PDF प्रभावित नहीं होती)। ऑफ़लाइन फ़ॉलबैक डेटा ब्राउज़र localStorage में और डेवलपमेंट डेटा अस्थायी सर्वर SQLite में रहता है।'
+                  : 'When enabled, OTPs, PINs, passwords, UPI IDs, and phone numbers are masked before persisting (active scan & Report Kit stay unaffected). Offline and production personal logs use local browser storage only; development mode may use ephemeral SQLite.'}
+            </p>
+          </div>
+          {onToggleSaveHistory && (
+            <label className="flex cursor-pointer items-center gap-2 rounded border border-[#D6CFC2] bg-white px-3 py-1.5 font-semibold text-[#14213D]">
+              <input
+                type="checkbox"
+                checked={saveHistoryEnabled}
+                onChange={(e) => onToggleSaveHistory(e.target.checked)}
+                data-testid="toggle-save-history-panel"
+                className="h-3.5 w-3.5 rounded border-[#14213D] text-[#D97706] focus:ring-[#D97706]"
+              />
+              <span>
+                {saveHistoryEnabled
+                  ? language === 'hi'
+                    ? 'इतिहास सहेजना चालू'
+                    : 'Saving Enabled'
+                  : language === 'hi'
+                    ? 'इतिहास सहेजना बंद (Private)'
+                    : 'Saving Disabled (Zero Persistence)'}
+              </span>
+            </label>
+          )}
+        </div>
+      </div>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* Category Summary & Simple Horizontal Bar Chart */}
@@ -298,13 +358,17 @@ export const HistorySection: React.FC<HistorySectionProps> = ({
                   ? pickText(translations.history.demoBadge, language)
                   : item.analysisSource === 'local_fallback'
                     ? pickText(translations.history.localBadge, language)
-                    : pickText(translations.history.backendBadge, language);
+                    : historySource === 'local_only_privacy'
+                      ? pickText(translations.history.localBrowserBadge, language)
+                      : pickText(translations.history.backendBadge, language);
 
                 const badgeStyle = item.isDemoRecord
                   ? 'bg-[#F1ECE3] text-[#475569]'
                   : item.analysisSource === 'local_fallback'
                     ? 'bg-[#FFFBEB] text-[#B45309]'
                     : 'bg-[#F0FDF4] text-[#15803D]';
+
+                const itemSeverity = resolveScanSeverity(item);
 
                 return (
                   <article
@@ -313,6 +377,7 @@ export const HistorySection: React.FC<HistorySectionProps> = ({
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
+                        <SeverityBadge level={itemSeverity.level} language={language} compact />
                         <RiskBadge
                           verdict={item.verdict}
                           language={language}

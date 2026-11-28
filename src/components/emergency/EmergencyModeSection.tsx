@@ -18,6 +18,8 @@ import {
   buildEmergencyActionPlan,
   type EmergencyAnswers,
 } from '../../utils/emergencyMode';
+import { resolveScanSeverity } from '../../utils/riskSeverity';
+import { SeverityBadge } from '../common/SeverityBadge';
 
 interface EmergencyModeSectionProps {
   language: Language;
@@ -133,6 +135,21 @@ export function EmergencyModeSection({
             )}
           </div>
         </div>
+
+        {activeResult && (() => {
+          const activeSev = resolveScanSeverity(activeResult);
+          return (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D6CFC2] bg-[#FAF7F2] px-5 py-2.5 text-xs">
+              <div className="flex flex-wrap items-center gap-2">
+                <SeverityBadge level={activeSev.level} language={language} compact />
+                <span className="font-semibold text-[#14213D]">
+                  {activeResult.scamCategory[language]} ({activeResult.riskScore}/96)
+                </span>
+              </div>
+              <span className="text-[11px] text-[#475569]">{activeSev.guidance[language]}</span>
+            </div>
+          );
+        })()}
 
         {/* Step 1: The Exact 3 Questions */}
         <div className="p-5">

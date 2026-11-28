@@ -1,7 +1,9 @@
 import React from 'react';
-import { AlertOctagon, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { AlertOctagon, AlertTriangle, CheckCircle2, Info } from 'lucide-react';
 import type { Language, RiskLevel, ScanResult } from '../../types/scan';
 import { pickText, translations } from '../../data/translations';
+import { resolveScanSeverity } from '../../utils/riskSeverity';
+import { SeverityBadge } from '../common/SeverityBadge';
 
 interface RubberStampVerdictProps {
   result: ScanResult;
@@ -70,6 +72,8 @@ export const RubberStampVerdict: React.FC<RubberStampVerdictProps> = ({ result, 
         )}`
       : pickText(result.summary, language);
 
+  const severity = resolveScanSeverity(result);
+
   return (
     <div className="rounded-lg border border-[#14213D]/25 bg-[#FFFFFF] p-5 shadow-xs">
       <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
@@ -86,9 +90,15 @@ export const RubberStampVerdict: React.FC<RubberStampVerdictProps> = ({ result, 
 
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
+              <SeverityBadge level={severity.level} language={language} />
               <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#475569]">
                 {pickText(result.scamCategory, language)}
               </p>
+              {severity.overrideTriggered && (
+                <span className="rounded border border-[#B91C1C]/40 bg-[#FEF2F2] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#991B1B]">
+                  {pickText(translations.verdict.severityOverrideBadge, language)}
+                </span>
+              )}
               {result.analysisSource === 'local_fallback' ? (
                 <span className="rounded border border-[#B45309]/40 bg-[#FFFBEB] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#B45309]">
                   {pickText(translations.backendStatus.fallbackStamp, language)}
@@ -138,6 +148,36 @@ export const RubberStampVerdict: React.FC<RubberStampVerdictProps> = ({ result, 
             {pickText(translations.verdict.scoreMethodHint, language)}
           </p>
         </div>
+      </div>
+
+      {/* Centralized Severity Explanation & Guidance */}
+      <div className="mt-4 rounded-md border border-[#D6CFC2] bg-[#FAF7F2] p-3.5 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D6CFC2]/70 pb-2">
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+              {pickText(translations.verdict.severityLabel, language)}:
+            </span>
+            <SeverityBadge level={severity.level} language={language} compact />
+          </div>
+          <span className="inline-flex items-center gap-1 font-mono text-[10px] text-[#475569]">
+            <Info className="h-3 w-3 shrink-0" aria-hidden="true" />
+            <span>{pickText(severity.scoreCaveat, language)}</span>
+          </span>
+        </div>
+        <p className="mt-2 font-medium leading-relaxed text-[#14213D]">
+          {pickText(severity.explanation, language)}
+        </p>
+        <p className="mt-1 leading-relaxed text-[#334155]">
+          <strong className="text-[#14213D]">
+            {pickText(translations.verdict.severityGuidanceLabel, language)}:
+          </strong>{' '}
+          {pickText(severity.guidance, language)}
+        </p>
+        {severity.overrideTriggered && (
+          <p className="mt-1 font-mono text-[11px] text-[#991B1B]">
+            {pickText(severity.rationale, language)}
+          </p>
+        )}
       </div>
 
       {/* Supporting Detection Signals */}

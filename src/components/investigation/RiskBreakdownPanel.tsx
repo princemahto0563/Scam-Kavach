@@ -10,7 +10,9 @@ import {
 import type { Language, MlSubModelResult, MlSubModelStatus, ScanResult } from '../../types/scan';
 import { pickText, translations } from '../../data/translations';
 import { getNoRulesCalloutTone, isUnverifiedFallbackResult } from '../../utils/historyState';
+import { resolveScanSeverity } from '../../utils/riskSeverity';
 import { RiskBadge } from '../common/RiskBadge';
+import { SeverityBadge } from '../common/SeverityBadge';
 
 interface RiskBreakdownPanelProps {
   result: ScanResult;
@@ -173,6 +175,7 @@ const MlClassifierCard: React.FC<SubModelCardProps> = ({
 export const RiskBreakdownPanel: React.FC<RiskBreakdownPanelProps> = ({ result, language }) => {
   const isFallback = result.analysisSource === 'local_fallback';
   const noRulesTone = getNoRulesCalloutTone(isFallback);
+  const severity = resolveScanSeverity(result);
   const urlSubModel = getEffectiveSubModel(
     result.mlStatus.urlModel,
     'url-tfidf-lexical-logreg',
@@ -309,11 +312,12 @@ export const RiskBreakdownPanel: React.FC<RiskBreakdownPanelProps> = ({ result, 
                 {pickText(translations.verdict.scoreMethodHint, language)}
               </p>
             </div>
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="font-mono text-lg font-bold tabular-nums text-[#14213D]">
                 {result.riskScore}
                 <span className="text-xs font-normal text-[#475569]">/100</span>
               </span>
+              <SeverityBadge level={severity.level} language={language} compact />
               <RiskBadge
                 verdict={result.evidenceAssessment?.ruleSignal ?? result.verdict}
                 language={language}

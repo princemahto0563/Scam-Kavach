@@ -20,6 +20,7 @@ import {
 import { renderFamilyAlertCardPng } from '../../utils/alertCardCanvas';
 import { SectionHeading } from '../common/SectionHeading';
 import { RiskBadge } from '../common/RiskBadge';
+import { SeverityBadge } from '../common/SeverityBadge';
 
 interface FamilyAlertSectionProps {
   result: ScanResult;
@@ -186,6 +187,7 @@ export const FamilyAlertSection: React.FC<FamilyAlertSectionProps> = ({ result, 
           <div className="space-y-3 p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D6CFC2] pb-3">
               <div className="flex flex-wrap items-center gap-2">
+                <SeverityBadge level={alertData.severity} language={effectiveLang} compact />
                 <RiskBadge verdict={alertData.verdict} language={effectiveLang} />
                 <span className="rounded border border-[#D6CFC2] bg-[#FAF7F2] px-2 py-0.5 text-xs font-semibold text-[#14213D]">
                   {alertData.categoryLabel}

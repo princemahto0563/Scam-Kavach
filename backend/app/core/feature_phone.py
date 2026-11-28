@@ -325,6 +325,7 @@ def analyze_feature_phone_sms(
         smsSent=False,
         language=language,
         verdict=scan_res.verdict,
+        severity=scan_res.severity,
         riskScore=scan_res.riskScore,
         scamCategoryKey=scan_res.scamCategoryKey,
         scamCategory=scan_res.scamCategory,

@@ -23,6 +23,14 @@ export const EXTENSION_COPY = {
     scoreLabel: 'Rule Risk Score',
     categoryLabel: 'Category',
     rulesLabel: 'Signals matched',
+    severityLabels: {
+      HIGH: 'HIGH SEVERITY',
+      MEDIUM: 'MEDIUM SEVERITY',
+      LOW: 'LOW SEVERITY',
+      UNKNOWN: 'UNKNOWN SEVERITY',
+      UNAVAILABLE: 'UNAVAILABLE',
+    },
+    scoreCaveat: 'Heuristic rule score (not fraud probability or guarantee)',
     settingsSummary: 'Backend & App URL Settings',
     apiLabel: 'Backend API Base URL',
     webLabel: 'SCAM KAVACH Web App URL',
@@ -56,6 +64,14 @@ export const EXTENSION_COPY = {
     scoreLabel: 'जोखिम स्कोर',
     categoryLabel: 'श्रेणी',
     rulesLabel: 'पहचाने गए संकेत',
+    severityLabels: {
+      HIGH: 'उच्च जोखिम (HIGH)',
+      MEDIUM: 'मध्यम जोखिम (MEDIUM)',
+      LOW: 'कम जोखिम (LOW)',
+      UNKNOWN: 'अज्ञात (UNKNOWN)',
+      UNAVAILABLE: 'अनुपलब्ध (UNAVAILABLE)',
+    },
+    scoreCaveat: 'नियम-आधारित अनुमानित स्कोर (संभावना प्रतिशत या सुरक्षा गारंटी नहीं)',
     settingsSummary: 'बैकएंड और ऐप URL सेटिंग्स',
     apiLabel: 'बैकएंड API बेस URL',
     webLabel: 'SCAM KAVACH वेब ऐप URL',
@@ -139,6 +155,71 @@ export function buildReportDeepLink(webAppBaseUrl, checkedUrl, language = 'en') 
   return `${base}/?inspect=${encodeURIComponent(checkedUrl)}&lang=${lang}#analyze`;
 }
 
+const EXTENSION_HIGH_OVERRIDE_RULES = new Set([
+  'upi-pin-collect-trap',
+  'otp-credential-ask',
+  'fee-advance-trap',
+  'qr-prize-trap',
+  'digital-arrest-coercion',
+  'url-apk-download',
+  'url-brand-impersonation',
+  'url-typosquatting',
+  'url-punycode',
+  'url-ip-host',
+  'url-internal-ssrf-target',
+]);
+
+const VALID_SEVERITIES = new Set(['LOW', 'MEDIUM', 'HIGH', 'UNKNOWN', 'UNAVAILABLE']);
+
+export function resolveExtensionSeverity(payload, isMixedEvidence, lang = 'en') {
+  const safeLang = lang === 'hi' ? 'hi' : 'en';
+  const copy = EXTENSION_COPY[safeLang];
+  const backendLevel = payload && payload.severity && payload.severity.level;
+  if (typeof backendLevel === 'string' && VALID_SEVERITIES.has(backendLevel)) {
+    return {
+      level: backendLevel,
+      label:
+        (payload.severity.label && payload.severity.label[safeLang]) ||
+        copy.severityLabels[backendLevel],
+      guidance:
+        (payload.severity.guidance && payload.severity.guidance[safeLang]) || '',
+    };
+  }
+
+  const hits = Array.isArray(payload && payload.ruleHits) ? payload.ruleHits : [];
+  const hitIds = new Set(hits.map((h) => h && h.id).filter(Boolean));
+  const hasOverride = hits.some((h) => h && EXTENSION_HIGH_OVERRIDE_RULES.has(h.id));
+  const fakeKycHighCombo =
+    payload &&
+    payload.scamCategoryKey === 'fake_kyc' &&
+    (hitIds.has('urgent-block-window') || hitIds.has('url-credential-path'));
+  const score = typeof (payload && payload.riskScore) === 'number' ? payload.riskScore : 0;
+  const verdict = payload && payload.verdict;
+  const mlStatusVal = payload && payload.mlStatus && payload.mlStatus.status;
+  const msgStatusVal =
+    payload && payload.mlStatus && payload.mlStatus.messageModel && payload.mlStatus.messageModel.status;
+
+  let level = 'LOW';
+  if (verdict === 'DANGEROUS' || hasOverride || fakeKycHighCombo || score >= 50) {
+    level = 'HIGH';
+  } else if (verdict === 'SUSPICIOUS' || hits.length > 0 || score >= 18) {
+    level = 'MEDIUM';
+  } else if (
+    isMixedEvidence ||
+    mlStatusVal === 'unavailable' ||
+    mlStatusVal === 'pending_training' ||
+    msgStatusVal === 'unsupported_script'
+  ) {
+    level = 'UNKNOWN';
+  }
+
+  return {
+    level,
+    label: copy.severityLabels[level],
+    guidance: '',
+  };
+}
+
 export async function checkWebsiteUrl({
   tabUrl,
   apiBaseUrl = DEFAULT_API_BASE_URL,
@@ -153,6 +234,8 @@ export async function checkWebsiteUrl({
     return {
       ok: false,
       errorKind: 'invalid_tab',
+      severityLevel: 'UNAVAILABLE',
+      severityLabel: copy.severityLabels.UNAVAILABLE,
       title: copy.invalidTabTitle,
       message: copy.invalidTabBody,
     };
@@ -163,6 +246,8 @@ export async function checkWebsiteUrl({
     return {
       ok: false,
       errorKind: 'invalid_config',
+      severityLevel: 'UNAVAILABLE',
+      severityLabel: copy.severityLabels.UNAVAILABLE,
       title: copy.unableTitle,
       message: copy.unableBody,
     };
@@ -191,6 +276,8 @@ export async function checkWebsiteUrl({
         ok: false,
         errorKind: 'http',
         status: response.status,
+        severityLevel: 'UNAVAILABLE',
+        severityLabel: copy.severityLabels.UNAVAILABLE,
         title: copy.unableTitle,
         message: copy.unableBody,
       };
@@ -209,6 +296,8 @@ export async function checkWebsiteUrl({
       return {
         ok: false,
         errorKind: 'invalid_response',
+        severityLevel: 'UNAVAILABLE',
+        severityLabel: copy.severityLabels.UNAVAILABLE,
         title: copy.unableTitle,
         message: copy.unableBody,
       };
@@ -229,10 +318,16 @@ export async function checkWebsiteUrl({
         ? `${evidence.headline[lang]} — ${(evidence.explanation && evidence.explanation[lang]) || ''}`.trim()
         : '';
 
+    const severity = resolveExtensionSeverity(payload, Boolean(isMixedEvidence), lang);
+
     return {
       ok: true,
       url: validated.url,
       verdict,
+      severityLevel: severity.level,
+      severityLabel: severity.label,
+      severityGuidance: severity.guidance,
+      scoreCaveat: copy.scoreCaveat,
       isMixedEvidence: Boolean(isMixedEvidence),
       mixedEvidenceNote: mixedNote,
       riskScore: Math.round(payload.riskScore),
@@ -248,6 +343,8 @@ export async function checkWebsiteUrl({
     return {
       ok: false,
       errorKind: 'unavailable',
+      severityLevel: 'UNAVAILABLE',
+      severityLabel: copy.severityLabels.UNAVAILABLE,
       title: copy.unableTitle,
       message: copy.unableBody,
     };

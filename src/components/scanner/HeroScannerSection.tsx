@@ -23,6 +23,8 @@ interface HeroScannerSectionProps {
   errorMsg: string | null;
   isScanning: boolean;
   language: Language;
+  saveHistoryEnabled?: boolean;
+  onToggleSaveHistory?: (enabled: boolean) => void;
   autoAnalyzeOnMount?: boolean;
   onChangeInput: (val: string) => void;
   onPasteInput: () => void;
@@ -41,6 +43,8 @@ export const HeroScannerSection: React.FC<HeroScannerSectionProps> = ({
   errorMsg,
   isScanning,
   language,
+  saveHistoryEnabled = true,
+  onToggleSaveHistory,
   autoAnalyzeOnMount = false,
   onChangeInput,
   onPasteInput,
@@ -234,6 +238,26 @@ export const HeroScannerSection: React.FC<HeroScannerSectionProps> = ({
               </button>
             </div>
           </div>
+
+          {/* History Persistence Privacy Toggle */}
+          {onToggleSaveHistory && (
+            <div className="mt-3 flex items-start justify-between gap-2 rounded border border-[#D6CFC2] bg-[#FAF7F2] px-3 py-2 text-[11.5px] text-[#334155]">
+              <label className="flex cursor-pointer items-start gap-2">
+                <input
+                  type="checkbox"
+                  checked={saveHistoryEnabled}
+                  onChange={(e) => onToggleSaveHistory(e.target.checked)}
+                  data-testid="toggle-save-history-analyze"
+                  className="mt-0.5 h-3.5 w-3.5 rounded border-[#14213D] text-[#D97706] focus:ring-[#D97706]"
+                />
+                <span>
+                  {language === 'hi'
+                    ? 'जाँच इतिहास सहेजें (OTP, PIN, पासवर्ड और UPI आईडी सहेजने से पहले मास्क किए जाते हैं; बिना सहेजे जाँचने हेतु बंद करें)'
+                    : 'Save scan history (OTPs, PINs, passwords & UPI IDs are masked before saving; uncheck for zero persistence across online/offline modes)'}
+                </span>
+              </label>
+            </div>
+          )}
 
           {/* 5 Sample Message Chips */}
           <SampleChipBar

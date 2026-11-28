@@ -55,7 +55,10 @@
 
       <section id="result-card" class="result-card hidden" aria-live="polite">
         <div class="result-top">
-          <span id="verdict-badge" class="verdict-badge">SAFE</span>
+          <div class="badge-group">
+            <span id="severity-badge" class="severity-badge severity-LOW">LOW</span>
+            <span id="verdict-badge" class="verdict-badge">SAFE</span>
+          </div>
           <span class="score-pill">
             <span id="score-label">Rule Risk Score</span>: <strong id="score-value">0</strong>/100
           </span>
@@ -63,6 +66,7 @@
 
         <p id="category-line" class="meta-line"></p>
         <p id="summary-text" class="summary-text"></p>
+        <p id="score-caveat-line" class="caveat-line"></p>
         <div id="warning-callout" class="warning-callout hidden"></div>
 
         <button id="open-report-btn" type="button" class="secondary-btn">
@@ -71,7 +75,10 @@
       </section>
 
       <section id="error-card" class="error-card hidden" role="alert">
-        <h2 id="error-title" class="error-title">Unable to check right now</h2>
+        <div class="error-top">
+          <h2 id="error-title" class="error-title">Unable to check right now</h2>
+          <span id="error-severity-badge" class="severity-badge severity-UNAVAILABLE">UNAVAILABLE</span>
+        </div>
         <p id="error-body" class="error-body"></p>
       </section>
 

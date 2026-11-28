@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from app.core.domain_intel import RdapRateLimiter
+from app.core.security import resolve_rate_limit_client_key
 from app.core.feature_phone import (
     analyze_feature_phone_sms,
     get_ivr_menu,
@@ -36,8 +37,9 @@ def analyze_keypad_phone_sms(
     Prototype endpoint simulating SMS scam verification for basic keypad phones.
     Reuses the authoritative Rule + ML pipeline cleanly without storing raw messages or sending SMS.
     """
-    client_key = request.client.host if request.client else "local"
-    if not feature_phone_rate_limiter.allow(client_key):
+    client_key = resolve_rate_limit_client_key(request.client.host if request.client else None)
+    limiter = getattr(request.app.state, "feature_phone_rate_limiter", feature_phone_rate_limiter)
+    if not limiter.allow(client_key):
         raise HTTPException(
             status_code=429,
             detail="Too many SMS checks in a short window. Please wait a minute and retry.",

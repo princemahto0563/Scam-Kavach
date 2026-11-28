@@ -29,6 +29,12 @@ class Settings(BaseSettings):
     google_safe_browsing_api_key: str | None = Field(default=None, repr=False)
     virustotal_api_key: str | None = Field(default=None, repr=False)
     openphish_cache_path: str | None = None
+    polygon_amoy_chain_id: int = 80002
+    polygon_amoy_rpc_url: str | None = Field(default=None, repr=False)
+    polygon_amoy_contract_address: str | None = None
+    polygon_amoy_signer_private_key: str | None = Field(default=None, repr=False)
+    polygon_amoy_explorer_base_url: str = "https://amoy.polygonscan.com"
+    admin_history_token: str | None = Field(default=None, repr=False)
 
     @property
     def cors_origin_list(self) -> list[str]:

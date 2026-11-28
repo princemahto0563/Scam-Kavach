@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -28,6 +28,7 @@ import { RiskBreakdownPanel } from './RiskBreakdownPanel';
 import { SafetyActionPanel } from './SafetyActionPanel';
 import { FamilyAlertSection } from '../share/FamilyAlertSection';
 import { ReportKitPanel } from '../reportKit/ReportKitPanel';
+import { BlockchainEvidenceCard } from '../blockchain/BlockchainEvidenceCard';
 
 interface InvestigationSectionProps {
   result: ScanResult | null;
@@ -62,6 +63,7 @@ export const InvestigationSection: React.FC<InvestigationSectionProps> = ({
   onDomainIntelLoaded,
   onOpenEmergencyMode,
 }) => {
+  const [liveReportDraft, setLiveReportDraft] = useState<string>('');
   if (!result) {
     return (
       <section aria-label={pickText(translations.investigation.sectionTitle, language)}>
@@ -224,9 +226,20 @@ export const InvestigationSection: React.FC<InvestigationSectionProps> = ({
         ocrEvidence={ocrEvidence}
         domainIntelByUrl={domainIntelByUrl}
         onOpenEmergencyMode={onOpenEmergencyMode}
+        onComplaintDraftChange={setLiveReportDraft}
       />
 
-      {/* 8. Family Alert: One-Tap Share Warning Card */}
+      {/* 8. Privacy-Preserving Blockchain Evidence Integrity Verification (Polygon Amoy) */}
+      <BlockchainEvidenceCard
+        key={`chain-${result.id}`}
+        result={result}
+        language={language}
+        complaintDraftText={liveReportDraft}
+        ocrEvidence={ocrEvidence}
+        sectionId="blockchain-evidence-verification"
+      />
+
+      {/* 9. Family Alert: One-Tap Share Warning Card */}
       <FamilyAlertSection key={`family-${result.id}`} result={result} language={language} />
 
       {/* 9. Recommended Safety Next Steps & Official Reporting Channels */}

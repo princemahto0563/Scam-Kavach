@@ -60,9 +60,9 @@ test('Report Kit generates complete URL-only report without inventing message or
   assert.ok(report.complaintDraft.includes('[Not provided — enter manually]'));
 });
 
-test('Report Kit masks phone numbers, UPI IDs, OTP/PINs by default and gates unmasked export behind confirmation', () => {
+test('Report Kit masks phone numbers, UPI IDs, OTP/PINs, and passwords by default and gates unmasked export behind confirmation', () => {
   const message =
-    'URGENT SBI KYC expired! Pay INR 1 to fraudster@okicici or call 9876543210. Your OTP is 458912 and Aadhaar 1234 5678 9012 via http://bit.ly/sbi-kyc';
+    'URGENT SBI KYC expired! Pay INR 1 to fraudster@okicici or call 9876543210. Your OTP is 458912, password: Secret@2026 and Aadhaar 1234 5678 9012 via http://bit.ly/sbi-kyc';
   const result = makeScan(message);
 
   // Unit helpers
@@ -72,6 +72,7 @@ test('Report Kit masks phone numbers, UPI IDs, OTP/PINs by default and gates unm
   assert.equal(maskedSnippet.includes('9876543210'), false);
   assert.equal(maskedSnippet.includes('fraudster@okicici'), false);
   assert.equal(maskedSnippet.includes('458912'), false);
+  assert.equal(maskedSnippet.includes('Secret@2026'), false);
   assert.equal(maskedSnippet.includes('1234 5678 9012'), false);
   assert.ok(maskedSnippet.includes('******3210'));
   assert.ok(maskedSnippet.includes('fr****@okicici'));

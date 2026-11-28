@@ -30,15 +30,18 @@ const el = {
   checkedUrlBox: document.getElementById('checked-url-box'),
   checkedUrlValue: document.getElementById('checked-url-value'),
   resultCard: document.getElementById('result-card'),
+  severityBadge: document.getElementById('severity-badge'),
   verdictBadge: document.getElementById('verdict-badge'),
   scoreLabel: document.getElementById('score-label'),
   scoreValue: document.getElementById('score-value'),
   categoryLine: document.getElementById('category-line'),
   summaryText: document.getElementById('summary-text'),
+  scoreCaveatLine: document.getElementById('score-caveat-line'),
   warningCallout: document.getElementById('warning-callout'),
   openReportBtn: document.getElementById('open-report-btn'),
   errorCard: document.getElementById('error-card'),
   errorTitle: document.getElementById('error-title'),
+  errorSeverityBadge: document.getElementById('error-severity-badge'),
   errorBody: document.getElementById('error-body'),
   settingsSummary: document.getElementById('settings-summary'),
   settingsForm: document.getElementById('settings-form'),
@@ -115,6 +118,11 @@ function renderResult(result) {
   el.errorCard.classList.add('hidden');
   el.resultCard.classList.remove('hidden');
 
+  const sevLevel = result.severityLevel || 'UNKNOWN';
+  const sevLabel = result.severityLabel || copy.severityLabels[sevLevel] || sevLevel;
+  el.severityBadge.textContent = sevLabel;
+  el.severityBadge.className = `severity-badge severity-${sevLevel}`;
+
   const hideGreenSafeOnMixed = result.isMixedEvidence && result.verdict === 'SAFE';
   el.verdictBadge.textContent = hideGreenSafeOnMixed
     ? currentLanguage === 'hi'
@@ -126,7 +134,10 @@ function renderResult(result) {
   }`;
   el.scoreValue.textContent = String(result.riskScore);
   el.categoryLine.textContent = `${copy.categoryLabel}: ${result.category} · ${copy.rulesLabel}: ${result.ruleCount}`;
-  el.summaryText.textContent = result.summary;
+  el.summaryText.textContent = result.severityGuidance
+    ? `${result.summary} ${result.severityGuidance}`
+    : result.summary;
+  el.scoreCaveatLine.textContent = result.scoreCaveat || copy.scoreCaveat;
 
   el.warningCallout.classList.add('hidden');
   el.warningCallout.classList.remove('danger', 'suspicious');
@@ -143,10 +154,13 @@ function renderResult(result) {
   }
 }
 
-function renderError(title, message) {
+function renderError(title, message, severityLabel) {
   el.resultCard.classList.add('hidden');
   el.errorCard.classList.remove('hidden');
   el.errorTitle.textContent = title;
+  el.errorSeverityBadge.textContent =
+    severityLabel || EXTENSION_COPY[currentLanguage].severityLabels.UNAVAILABLE;
+  el.errorSeverityBadge.className = 'severity-badge severity-UNAVAILABLE';
   el.errorBody.textContent = message;
 }
 
@@ -174,7 +188,7 @@ async function handleCheckClick() {
     if (result.ok) {
       renderResult(result);
     } else {
-      renderError(result.title, result.message);
+      renderError(result.title, result.message, result.severityLabel);
     }
   } catch {
     renderError(copy.unableTitle, copy.unableBody);

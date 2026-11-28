@@ -15,6 +15,11 @@ import type { Language, OcrScanResponse } from '../../types/scan';
 import { pickText, translations } from '../../data/translations';
 import { useDelayedPending } from '../../hooks/useDelayedPending';
 import { ApiClientError, postOcrScreenshot } from '../../services/apiClient';
+import {
+  deriveErrorSeverityAssessment,
+  deriveOcrPreScanSeverityAssessment,
+} from '../../utils/riskSeverity';
+import { SeverityBadge } from '../common/SeverityBadge';
 
 interface ScreenshotScannerPanelProps {
   language: Language;
@@ -257,15 +262,24 @@ export const ScreenshotScannerPanel: React.FC<ScreenshotScannerPanelProps> = ({
       )}
 
       {/* Upload / Validation Error */}
-      {uploadError && (
+      {uploadError && (() => {
+        const errSev = deriveErrorSeverityAssessment();
+        return (
         <div
           role="alert"
-          className="mt-4 flex items-start gap-2 rounded-md border border-[#B91C1C]/40 bg-[#FEF2F2] px-3.5 py-2.5 text-xs text-[#B91C1C]"
+          className="mt-4 space-y-1.5 rounded-md border border-[#B91C1C]/40 bg-[#FEF2F2] px-3.5 py-2.5 text-xs text-[#B91C1C]"
         >
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <p>{uploadError}</p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-start gap-2">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <p className="font-medium">{uploadError}</p>
+            </div>
+            <SeverityBadge level={errSev.level} language={language} compact />
+          </div>
+          <p className="text-[11px] text-[#7F1D1D]">{pickText(errSev.guidance, language)}</p>
         </div>
-      )}
+        );
+      })()}
 
       {/* Side-by-Side Image Preview & Editable OCR Transcript */}
       {previewUrl && (
@@ -303,8 +317,11 @@ export const ScreenshotScannerPanel: React.FC<ScreenshotScannerPanelProps> = ({
                 >
                   {pickText(ocrCopy.editorLabel, language)}
                 </label>
-                {ocrResult && (
+                {ocrResult && (() => {
+                  const ocrPreSev = deriveOcrPreScanSeverityAssessment(ocrResult);
+                  return (
                   <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
+                    <SeverityBadge level={ocrPreSev.level} language={language} compact />
                     {typeof ocrResult.ocrConfidence === 'number' && (
                       <span
                         className={`rounded border px-1.5 py-0.5 font-semibold ${
@@ -320,7 +337,8 @@ export const ScreenshotScannerPanel: React.FC<ScreenshotScannerPanelProps> = ({
                       {ocrResult.ocrLanguagesUsed.join('+')} · {ocrResult.processingMs} ms
                     </span>
                   </div>
-                )}
+                  );
+                })()}
               </div>
 
               <textarea

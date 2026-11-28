@@ -7,6 +7,9 @@ env/
 # Production Builds & Temp
 dist/
 build/
+artifacts/
+cache/
+typechain-types/
 .vite/
 *.tmp
 *.bak

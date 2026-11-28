@@ -117,7 +117,7 @@ export function EmergencyModeSection({
               <button
                 type="button"
                 onClick={onGoToReportKit}
-                className="inline-flex items-center gap-1.5 rounded-md border border-white/30 bg-white/15 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/25"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-white/30 bg-white/15 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/25 sm:min-h-[34px]"
               >
                 <FileText className="h-3.5 w-3.5" />
                 {isHi ? 'इस स्कैम की रिपोर्ट बनाएं' : 'Generate Scam Report'}
@@ -127,7 +127,7 @@ export function EmergencyModeSection({
               <button
                 type="button"
                 onClick={onBackToAnalyze}
-                className="inline-flex items-center gap-1.5 rounded-md border border-white/30 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-white/30 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20 sm:min-h-[34px]"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 {isHi ? 'जांच पर वापस जाएँ' : 'Back to Scanner'}
@@ -192,7 +192,7 @@ export function EmergencyModeSection({
                       type="button"
                       aria-pressed={selected}
                       onClick={() => setQuestionAnswer(q.key, true)}
-                      className={`rounded px-3.5 py-1.5 text-xs font-bold transition-colors ${
+                      className={`min-h-[40px] rounded px-3.5 py-1.5 text-xs font-bold transition-colors sm:min-h-[32px] ${
                         selected
                           ? 'bg-[#B91C1C] text-white'
                           : 'text-[#475569] hover:bg-[#FAF6EE]'
@@ -204,7 +204,7 @@ export function EmergencyModeSection({
                       type="button"
                       aria-pressed={!selected}
                       onClick={() => setQuestionAnswer(q.key, false)}
-                      className={`rounded px-3.5 py-1.5 text-xs font-bold transition-colors ${
+                      className={`min-h-[40px] rounded px-3.5 py-1.5 text-xs font-bold transition-colors sm:min-h-[32px] ${
                         !selected
                           ? 'bg-[#14213D] text-white'
                           : 'text-[#475569] hover:bg-[#FAF6EE]'
@@ -288,7 +288,7 @@ export function EmergencyModeSection({
               <button
                 type="button"
                 onClick={() => setCompletedSteps({})}
-                className="inline-flex items-center gap-1 rounded border border-[#D6CFC2] bg-white px-2.5 py-1 text-xs font-semibold text-[#475569] hover:bg-[#FAF6EE]"
+                className="inline-flex min-h-[40px] items-center gap-1 rounded border border-[#D6CFC2] bg-white px-2.5 py-1 text-xs font-semibold text-[#475569] hover:bg-[#FAF6EE] sm:min-h-[30px]"
               >
                 <RotateCcw className="h-3 w-3" />
                 {isHi ? 'रीसेट' : 'Clear'}
@@ -328,7 +328,7 @@ export function EmergencyModeSection({
                     return (
                       <li key={item.id}>
                         <label
-                          className={`flex cursor-pointer items-start gap-2.5 rounded border p-2.5 text-xs transition-colors ${
+                          className={`flex min-h-[44px] cursor-pointer items-start gap-2.5 rounded border p-2.5 text-xs transition-colors sm:min-h-0 ${
                             checked
                               ? 'border-[#15803D]/35 bg-[#F0FDF4] text-[#14532D]'
                               : 'border-[#EFEAE0] bg-[#FAF8F3] text-[#14213D] hover:border-[#D97706]/40'

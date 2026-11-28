@@ -365,7 +365,7 @@ export function buildComplaintDraft(params: {
       'मैं एक संदिग्ध संदेश / लिंक की जांच हेतु विवरण प्रस्तुत कर रहा/रही हूँ (यह प्रारंभिक स्वचालित जोखिम आकलन पर आधारित है, अंतिम कानूनी प्रमाण नहीं):',
       '',
       `- SCAM KAVACH जांच समय: ${scanTimestampFormatted}`,
-      `- आकलन श्रेणी व जोखिम स्तर: ${scamCategory} | ${verdictLabel} (${riskScore}/100 नियम स्कोर)`,
+      `- आकलन श्रेणी व जोखिम स्तर: ${scamCategory} | ${verdictLabel} (${riskScore}/96 नियम स्कोर)`,
       `- प्राप्त संदेश सामग्री: ${submittedMessage ?? '[उपलब्ध नहीं — केवल URL जांचा गया]'}`,
       `- संदिग्ध URL (खोला नहीं गया): ${urlText ?? '[कोई URL उपलब्ध नहीं]'}`,
       `- निकाले गए फ़ोन नंबर: ${phoneText ?? '[कोई फ़ोन नंबर नहीं मिला]'}`,
@@ -398,7 +398,7 @@ export function buildComplaintDraft(params: {
     'I am submitting the details below regarding a suspicious message/URL for independent verification and necessary action (automated scan scores are preliminary risk indicators, not proof of fraud):',
     '',
     `- SCAM KAVACH Scan Timestamp: ${scanTimestampFormatted}`,
-    `- Assessment Category & Signal: ${scamCategory} | ${verdictLabel} (${riskScore}/100 heuristic score)`,
+    `- Assessment Category & Signal: ${scamCategory} | ${verdictLabel} (${riskScore}/96 heuristic score)`,
     `- Submitted Message Text: ${submittedMessage ?? '[Not provided — URL-only inspection]'}`,
     `- Submitted / Extracted URLs (not opened): ${urlText ?? '[Not provided / none detected]'}`,
     `- Extracted Phone Numbers: ${phoneText ?? '[Not provided / none detected]'}`,
@@ -663,7 +663,7 @@ export function buildPlainTextReportSummary(
   return [
     `${report.headerBrand} — ${report.headerTagline}`,
     `Scan Time: ${report.scanTimestampFormatted}`,
-    `Severity: ${report.severityLabel} | Verdict: ${report.verdictLabel} (${report.riskScore}/100) | Category: ${report.scamCategory}`,
+    `Severity: ${report.severityLabel} | Verdict: ${report.verdictLabel} (${report.riskScore}/96) | Category: ${report.scamCategory}`,
     `Guidance: ${report.severityGuidance}`,
     report.assessmentDisclaimer,
     `Privacy Mode: ${report.privacyMode}`,
@@ -994,7 +994,7 @@ export async function renderReportToPdfBlob(
   drawHeading(isHi ? '1. घटना सारांश (Incident Summary)' : '1. Incident Summary');
   drawParagraph(`${isHi ? 'जाँच दिनांक व समय:' : 'Scan Timestamp:'} ${report.scanTimestampFormatted}`);
   drawParagraph(
-    `${isHi ? 'जोखिम निर्णय व स्कोर:' : 'Risk Verdict & Score:'} ${report.verdictLabel} (${report.riskScore}/100)`,
+    `${isHi ? 'जोखिम निर्णय व स्कोर:' : 'Risk Verdict & Score:'} ${report.verdictLabel} (${report.riskScore}/96)`,
     { bold: true, color: report.verdict === 'DANGEROUS' ? '#B91C1C' : report.verdict === 'SUSPICIOUS' ? '#B45309' : '#15803D' }
   );
   drawParagraph(`${isHi ? 'श्रेणी:' : 'Scam Category:'} ${report.scamCategory}`);

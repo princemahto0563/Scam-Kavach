@@ -111,7 +111,7 @@ export const HeroScannerSection: React.FC<HeroScannerSectionProps> = ({
             <button
               type="button"
               onClick={() => void promptInstall()}
-              className="inline-flex min-h-[30px] items-center gap-1.5 rounded border border-[#14213D]/30 bg-[#FFFFFF] px-2.5 py-1 text-xs font-semibold text-[#14213D] transition-colors hover:border-[#14213D] hover:bg-[#F1ECE3] focus-visible:outline-2 focus-visible:outline-[#D97706]"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded border border-[#14213D]/30 bg-[#FFFFFF] px-2.5 py-1 text-xs font-semibold text-[#14213D] transition-colors hover:border-[#14213D] hover:bg-[#F1ECE3] focus-visible:outline-2 focus-visible:outline-[#D97706] sm:min-h-[30px]"
             >
               <Download className="h-3.5 w-3.5 text-[#B45309]" aria-hidden="true" />
               <span>{pickText(translations.pwa.installBtn, language)}</span>
@@ -182,7 +182,7 @@ export const HeroScannerSection: React.FC<HeroScannerSectionProps> = ({
               <button
                 type="button"
                 onClick={onPasteInput}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded border border-[#D6CFC2] bg-[#F1ECE3] px-3 py-1.5 text-xs font-semibold text-[#14213D] transition-colors hover:border-[#14213D] focus-visible:outline-2 focus-visible:outline-[#D97706]"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded border border-[#D6CFC2] bg-[#F1ECE3] px-3 py-1.5 text-xs font-semibold text-[#14213D] transition-colors hover:border-[#14213D] focus-visible:outline-2 focus-visible:outline-[#D97706] sm:min-h-[38px]"
               >
                 <ClipboardPaste className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{pickText(translations.hero.pasteBtn, language)}</span>
@@ -192,7 +192,7 @@ export const HeroScannerSection: React.FC<HeroScannerSectionProps> = ({
                 type="button"
                 onClick={onClearInput}
                 disabled={!input}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded border border-[#D6CFC2] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[#475569] transition-colors hover:border-[#14213D] hover:text-[#14213D] disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-[#D97706]"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded border border-[#D6CFC2] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[#475569] transition-colors hover:border-[#14213D] hover:text-[#14213D] disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-[#D97706] sm:min-h-[38px]"
               >
                 <Eraser className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{pickText(translations.hero.clearBtn, language)}</span>
@@ -203,7 +203,7 @@ export const HeroScannerSection: React.FC<HeroScannerSectionProps> = ({
                 onClick={() =>
                   document.getElementById('screenshot-ocr-scanner')?.scrollIntoView({ behavior: 'smooth' })
                 }
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded border border-[#D97706]/60 bg-[#FFFBEB] px-3 py-1.5 text-xs font-semibold text-[#14213D] transition-colors hover:bg-[#FEF3C7] focus-visible:outline-2 focus-visible:outline-[#D97706]"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded border border-[#D97706]/60 bg-[#FFFBEB] px-3 py-1.5 text-xs font-semibold text-[#14213D] transition-colors hover:bg-[#FEF3C7] focus-visible:outline-2 focus-visible:outline-[#D97706] sm:min-h-[38px]"
               >
                 <ImageUp className="h-3.5 w-3.5 text-[#B45309]" aria-hidden="true" />
                 <span>{pickText(translations.hero.ocr.quickJumpBtn, language)}</span>
@@ -277,7 +277,7 @@ export const HeroScannerSection: React.FC<HeroScannerSectionProps> = ({
               <button
                 type="button"
                 onClick={onOpenEmergencyMode}
-                className="inline-flex min-h-[36px] shrink-0 items-center justify-center gap-1.5 rounded border border-[#B91C1C] bg-[#B91C1C] px-3.5 py-1.5 text-xs font-bold text-white transition-colors hover:bg-[#991B1B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D97706]"
+                className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded border border-[#B91C1C] bg-[#B91C1C] px-3.5 py-1.5 text-xs font-bold text-white transition-colors hover:bg-[#991B1B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D97706] sm:min-h-[36px]"
               >
                 <Siren className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>

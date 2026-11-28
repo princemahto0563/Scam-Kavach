@@ -315,7 +315,7 @@ export const RiskBreakdownPanel: React.FC<RiskBreakdownPanelProps> = ({ result, 
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-mono text-lg font-bold tabular-nums text-[#14213D]">
                 {result.riskScore}
-                <span className="text-xs font-normal text-[#475569]">/100</span>
+                <span className="text-xs font-normal text-[#475569]">/96</span>
               </span>
               <SeverityBadge level={severity.level} language={language} compact />
               <RiskBadge

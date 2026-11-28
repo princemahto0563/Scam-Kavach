@@ -11,6 +11,7 @@ import { EmergencyModeSection } from '../components/emergency/EmergencyModeSecti
 import { HistorySection } from '../components/history/HistorySection';
 import { AwarenessSection } from '../components/awareness/AwarenessSection';
 import { FeaturePhoneSection } from '../components/featurePhone/FeaturePhoneSection';
+import { ReliabilitySection } from '../components/reliability/ReliabilitySection';
 import { RiskBadge } from '../components/common/RiskBadge';
 import { SeverityBadge } from '../components/common/SeverityBadge';
 import { resolveScanSeverity } from '../utils/riskSeverity';
@@ -48,6 +49,7 @@ function parseHashSection(): AppSection {
     raw === 'history' ||
     raw === 'feature_phone' ||
     raw === 'learn' ||
+    raw === 'reliability' ||
     raw === 'emergency' ||
     raw === 'analyze'
   ) {
@@ -422,7 +424,7 @@ export const HomePage: React.FC = () => {
           onSelectSection={navigateToSection}
         />
 
-        <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
+        <main className="w-full min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
           {/* Free-Tier Cold Start Waiting Notice */}
           {backendState === 'checking' && showColdStartNotice && (
             <div
@@ -512,7 +514,7 @@ export const HomePage: React.FC = () => {
 
           {activeSection === 'analyze' && (
             <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
-              <div className="xl:col-span-8">
+              <div className="min-w-0 xl:col-span-8">
                 <HeroScannerSection
                   input={input}
                   inputType={inputType}
@@ -559,7 +561,7 @@ export const HomePage: React.FC = () => {
               </div>
 
               {/* Balanced Right-Side Desk Overview Card */}
-              <aside className="space-y-4 xl:col-span-4 xl:pt-20">
+              <aside className="min-w-0 space-y-4 xl:col-span-4 xl:pt-20">
                 {result && (() => {
                   const deskSeverity = resolveScanSeverity(result);
                   return (
@@ -738,6 +740,13 @@ export const HomePage: React.FC = () => {
 
           {activeSection === 'learn' && (
             <AwarenessSection language={language} onLoadSampleById={handleLoadSampleById} />
+          )}
+
+          {activeSection === 'reliability' && (
+            <ReliabilitySection
+              language={language}
+              onGoToAnalyze={() => navigateToSection('analyze')}
+            />
           )}
 
           {activeSection === 'emergency' && (

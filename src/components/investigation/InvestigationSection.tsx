@@ -66,7 +66,10 @@ export const InvestigationSection: React.FC<InvestigationSectionProps> = ({
   const [liveReportDraft, setLiveReportDraft] = useState<string>('');
   if (!result) {
     return (
-      <section aria-label={pickText(translations.investigation.sectionTitle, language)}>
+      <section
+        className="w-full min-w-0"
+        aria-label={pickText(translations.investigation.sectionTitle, language)}
+      >
         <SectionHeading
           eyebrow="SCAM KAVACH REPORT"
           title={pickText(translations.investigation.sectionTitle, language)}
@@ -97,17 +100,17 @@ export const InvestigationSection: React.FC<InvestigationSectionProps> = ({
   }
 
   return (
-    <section id="investigation-results" className="space-y-6">
+    <section id="investigation-results" className="w-full min-w-0 space-y-6">
       <SectionHeading
         eyebrow="SCAM KAVACH REPORT"
         title={pickText(translations.investigation.sectionTitle, language)}
         subtitle={pickText(translations.investigation.sectionSubtitle, language)}
-        rightSlot={
-          <div className="no-print flex flex-wrap items-center gap-2">
+        actionsRow={
+          <div className="no-print flex w-full flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={onGoToAnalyze}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded border border-[#14213D] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[#14213D] transition-colors hover:bg-[#F1ECE3] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D97706]"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded border border-[#14213D] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[#14213D] transition-colors hover:bg-[#F1ECE3] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D97706] sm:min-h-[36px]"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{pickText(translations.investigation.backToAnalyzeBtn, language)}</span>
@@ -117,7 +120,7 @@ export const InvestigationSection: React.FC<InvestigationSectionProps> = ({
               onClick={() =>
                 document.getElementById('scam-report-kit')?.scrollIntoView({ behavior: 'smooth' })
               }
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded border border-[#14213D] bg-[#14213D] px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-[#1E2F55] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D97706]"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded border border-[#14213D] bg-[#14213D] px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-[#1E2F55] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D97706] sm:min-h-[36px]"
             >
               <FileText className="h-3.5 w-3.5 text-[#D97706]" aria-hidden="true" />
               <span>
@@ -129,7 +132,7 @@ export const InvestigationSection: React.FC<InvestigationSectionProps> = ({
               onClick={() =>
                 document.getElementById('family-alert-share')?.scrollIntoView({ behavior: 'smooth' })
               }
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded border border-[#D97706] bg-[#FFFBEB] px-3 py-1.5 text-xs font-semibold text-[#14213D] transition-colors hover:bg-[#FEF3C7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D97706]"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded border border-[#D97706] bg-[#FFFBEB] px-3 py-1.5 text-xs font-semibold text-[#14213D] transition-colors hover:bg-[#FEF3C7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D97706] sm:min-h-[36px]"
             >
               <span>{pickText(translations.familyAlert.jumpBtn, language)}</span>
             </button>
@@ -137,7 +140,7 @@ export const InvestigationSection: React.FC<InvestigationSectionProps> = ({
               <button
                 type="button"
                 onClick={onOpenEmergencyMode}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded border border-[#B91C1C] bg-[#FEF2F2] px-3 py-1.5 text-xs font-bold text-[#B91C1C] transition-colors hover:bg-[#FEE2E2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D97706]"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded border border-[#B91C1C] bg-[#FEF2F2] px-3 py-1.5 text-xs font-bold text-[#B91C1C] transition-colors hover:bg-[#FEE2E2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D97706] sm:min-h-[36px]"
               >
                 <Siren className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>
@@ -171,7 +174,7 @@ export const InvestigationSection: React.FC<InvestigationSectionProps> = ({
             <button
               type="button"
               onClick={onRerunWithBackend}
-              className="inline-flex min-h-[34px] shrink-0 items-center justify-center gap-1.5 rounded border border-[#14213D] bg-[#FFFFFF] px-3 py-1.5 font-semibold text-[#14213D] transition-colors hover:bg-[#F1ECE3] focus-visible:outline-2 focus-visible:outline-[#D97706]"
+              className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded border border-[#14213D] bg-[#FFFFFF] px-3 py-1.5 font-semibold text-[#14213D] transition-colors hover:bg-[#F1ECE3] focus-visible:outline-2 focus-visible:outline-[#D97706] sm:min-h-[34px]"
             >
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{pickText(translations.backendStatus.rerunLiveBtn, language)}</span>
@@ -185,7 +188,7 @@ export const InvestigationSection: React.FC<InvestigationSectionProps> = ({
 
       {/* 2 & 3. Red-Pen Annotated Message Sheet + Margin Note Explanations */}
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
-        <div className="lg:col-span-7">
+        <div className="min-w-0 lg:col-span-7">
           <AnnotatedMessageSheet
             inputText={result.input}
             annotations={result.annotations}
@@ -195,7 +198,7 @@ export const InvestigationSection: React.FC<InvestigationSectionProps> = ({
             onSelectAnnotation={onSelectAnnotation}
           />
         </div>
-        <div className="lg:col-span-5">
+        <div className="min-w-0 lg:col-span-5">
           <AnnotationInspector
             annotations={result.annotations}
             selectedAnnotation={selectedAnnotation}

@@ -223,7 +223,7 @@ export const ScreenshotScannerPanel: React.FC<ScreenshotScannerPanelProps> = ({
             type="button"
             disabled={isExtracting}
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded border border-[#14213D] bg-[#FFFFFF] px-4 py-1.5 text-xs font-semibold text-[#14213D] transition-colors hover:bg-[#F1ECE3] disabled:opacity-55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D97706]"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded border border-[#14213D] bg-[#FFFFFF] px-4 py-1.5 text-xs font-semibold text-[#14213D] transition-colors hover:bg-[#F1ECE3] disabled:opacity-55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D97706] sm:min-h-[38px]"
           >
             <ImageUp className="h-3.5 w-3.5 text-[#D97706]" aria-hidden="true" />
             <span>{pickText(ocrCopy.chooseFileBtn, language)}</span>
@@ -233,7 +233,7 @@ export const ScreenshotScannerPanel: React.FC<ScreenshotScannerPanelProps> = ({
             <button
               type="button"
               onClick={clearPreviewAndState}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded border border-[#D6CFC2] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[#475569] transition-colors hover:border-[#B91C1C] hover:text-[#B91C1C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D97706]"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded border border-[#D6CFC2] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[#475569] transition-colors hover:border-[#B91C1C] hover:text-[#B91C1C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D97706] sm:min-h-[38px]"
             >
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{pickText(ocrCopy.clearImageBtn, language)}</span>
@@ -292,7 +292,10 @@ export const ScreenshotScannerPanel: React.FC<ScreenshotScannerPanelProps> = ({
                   {pickText(ocrCopy.previewTitle, language)}
                 </span>
                 {fileName && (
-                  <span className="max-w-[160px] truncate font-mono text-[10px] text-[#475569]">
+                  <span
+                    title={fileName}
+                    className="max-w-[160px] truncate font-mono text-[10px] text-[#475569]"
+                  >
                     {fileName}
                   </span>
                 )}
@@ -458,7 +461,7 @@ export const ScreenshotScannerPanel: React.FC<ScreenshotScannerPanelProps> = ({
                                 type="button"
                                 disabled={isScanning}
                                 onClick={() => onAnalyzeExtractedText(targetToAnalyze, ocrResult ?? undefined)}
-                                className="mt-2 inline-flex min-h-[32px] items-center gap-1.5 rounded border border-[#14213D] bg-[#FFFFFF] px-2.5 py-1 text-[11px] font-semibold text-[#14213D] hover:bg-[#F1ECE3] focus-visible:outline-2 focus-visible:outline-[#D97706]"
+                                className="mt-2 inline-flex min-h-[40px] items-center gap-1.5 rounded border border-[#14213D] bg-[#FFFFFF] px-2.5 py-1 text-[11px] font-semibold text-[#14213D] hover:bg-[#F1ECE3] focus-visible:outline-2 focus-visible:outline-[#D97706] sm:min-h-[32px]"
                               >
                                 <FileSearch className="h-3 w-3 text-[#D97706]" aria-hidden="true" />
                                 <span>{pickText(ocrCopy.analyzeQrUrlBtn, language)}</span>
@@ -490,7 +493,7 @@ export const ScreenshotScannerPanel: React.FC<ScreenshotScannerPanelProps> = ({
                             type="button"
                             disabled={isScanning}
                             onClick={() => onAnalyzeExtractedText(url, ocrResult ?? undefined)}
-                            className="shrink-0 rounded border border-[#14213D] bg-[#FAF7F2] px-2 py-0.5 text-[11px] font-semibold text-[#14213D] hover:bg-[#F1ECE3]"
+                            className="inline-flex min-h-[40px] shrink-0 items-center rounded border border-[#14213D] bg-[#FAF7F2] px-2.5 py-0.5 text-[11px] font-semibold text-[#14213D] hover:bg-[#F1ECE3] sm:min-h-[28px]"
                           >
                             {pickText(ocrCopy.analyzeUrlBtn, language)}
                           </button>

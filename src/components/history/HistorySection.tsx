@@ -155,7 +155,7 @@ export const HistorySection: React.FC<HistorySectionProps> = ({
                 type="button"
                 onClick={onRefreshHistory}
                 disabled={isLoading}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded border border-[#D6CFC2] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[#14213D] hover:border-[#14213D] disabled:opacity-50"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded border border-[#D6CFC2] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[#14213D] hover:border-[#14213D] disabled:opacity-50 sm:min-h-[36px]"
               >
                 <RefreshCw
                   className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`}
@@ -169,7 +169,7 @@ export const HistorySection: React.FC<HistorySectionProps> = ({
               onClick={onClearHistory}
               disabled={history.length === 0}
               data-testid="clear-history-btn"
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded border border-[#D6CFC2] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[#475569] hover:border-[#14213D] hover:text-[#14213D] disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded border border-[#D6CFC2] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[#475569] hover:border-[#14213D] hover:text-[#14213D] disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-[36px]"
             >
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
               <span>
@@ -182,7 +182,7 @@ export const HistorySection: React.FC<HistorySectionProps> = ({
               <button
                 type="button"
                 onClick={onResetDemoData}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded border border-[#D6CFC2] bg-[#F1ECE3] px-3 py-1.5 text-xs font-semibold text-[#14213D] hover:border-[#14213D]"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded border border-[#D6CFC2] bg-[#F1ECE3] px-3 py-1.5 text-xs font-semibold text-[#14213D] hover:border-[#14213D] sm:min-h-[36px]"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{pickText(translations.history.resetDemo, language)}</span>
@@ -309,7 +309,7 @@ export const HistorySection: React.FC<HistorySectionProps> = ({
                     type="button"
                     onClick={() => void handleSelectFilter(status)}
                     aria-pressed={isActive}
-                    className={`rounded border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                    className={`min-h-[40px] rounded border px-2.5 py-1 text-[11px] font-semibold transition-colors sm:min-h-[30px] ${
                       isActive
                         ? 'border-[#14213D] bg-[#14213D] text-[#FFFFFF]'
                         : 'border-[#D6CFC2] bg-[#FAF7F2] text-[#475569] hover:text-[#14213D]'
@@ -396,14 +396,14 @@ export const HistorySection: React.FC<HistorySectionProps> = ({
                         {item.input}
                       </p>
                       <p className="mt-1 font-mono text-[11px] text-[#475569]">
-                        {formatDate(item.timestamp)} · {item.riskScore}/100
+                        {formatDate(item.timestamp)} · {item.riskScore}/96
                       </p>
                     </div>
 
                     <button
                       type="button"
                       onClick={() => onInspectRecord(item)}
-                      className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1.5 rounded border border-[#14213D] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[#14213D] transition-colors hover:bg-[#F1ECE3] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D97706]"
+                      className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 rounded border border-[#14213D] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[#14213D] transition-colors hover:bg-[#F1ECE3] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D97706] sm:min-h-[38px]"
                     >
                       <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>{pickText(translations.history.loadBtn, language)}</span>

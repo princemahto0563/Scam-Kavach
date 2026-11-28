@@ -109,7 +109,7 @@ export const DomainIntelCard: React.FC<DomainIntelCardProps> = ({
           type="button"
           onClick={() => void handleInspectDomain()}
           disabled={isLoading}
-          className="inline-flex min-h-[36px] shrink-0 items-center justify-center gap-1.5 rounded border border-[#14213D] bg-[#14213D] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#1E2E52] disabled:cursor-wait disabled:opacity-65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D97706]"
+          className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded border border-[#14213D] bg-[#14213D] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#1E2E52] disabled:cursor-wait disabled:opacity-65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D97706] sm:min-h-[36px]"
         >
           <RefreshCw
             className={`h-3.5 w-3.5 text-[#D97706] ${isLoading ? 'animate-spin' : ''}`}
@@ -194,11 +194,14 @@ export const DomainIntelCard: React.FC<DomainIntelCardProps> = ({
                   </dd>
                 </div>
 
-                <div className="rounded border border-[#D6CFC2] bg-[#FFFFFF] px-2.5 py-1.5">
+                <div className="min-w-0 rounded border border-[#D6CFC2] bg-[#FFFFFF] px-2.5 py-1.5">
                   <dt className="font-mono text-[10px] uppercase text-[#475569]">
                     {pickText(di.registrarLabel, language)}
                   </dt>
-                  <dd className="mt-0.5 truncate font-medium text-[#14213D]">
+                  <dd
+                    title={intel.rdap.registrar ?? undefined}
+                    className="mt-0.5 break-words font-medium text-[#14213D]"
+                  >
                     {intel.rdap.registrar ?? pickText(translations.urlAnatomy.noneValue, language)}
                   </dd>
                 </div>
@@ -252,7 +255,7 @@ export const DomainIntelCard: React.FC<DomainIntelCardProps> = ({
             {(intel.lookalike.hasPunycode || intel.lookalike.hasUnicodeHomograph) && (
               <div className="mt-2.5 rounded border border-[#B91C1C]/35 bg-[#FEF2F2]/75 p-2.5 text-xs text-[#14213D]">
                 {intel.lookalike.punycodeDecoded && (
-                  <p className="font-mono text-[11px]">
+                  <p className="break-all font-mono text-[11px]">
                     <span className="font-semibold">{pickText(di.decodedLabel, language)}:</span>{' '}
                     <code>{intel.asciiDomain}</code> → <code>{intel.lookalike.punycodeDecoded}</code>
                   </p>

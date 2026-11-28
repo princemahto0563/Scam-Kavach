@@ -538,7 +538,7 @@ export const BlockchainEvidenceCard: React.FC<BlockchainEvidenceCardProps> = ({
               setSchemaMode('v2');
               setVerifyOutcome(null);
             }}
-            className={`rounded px-2.5 py-1 text-[11px] font-bold transition-colors ${
+            className={`min-h-[40px] rounded px-2.5 py-1 text-[11px] font-bold transition-colors sm:min-h-[30px] ${
               schemaMode === 'v2'
                 ? 'bg-[#14213D] text-white'
                 : 'border border-[#D6CFC2] bg-white text-[#475569] hover:text-[#14213D]'
@@ -552,7 +552,7 @@ export const BlockchainEvidenceCard: React.FC<BlockchainEvidenceCardProps> = ({
               setSchemaMode('v1');
               setVerifyOutcome(null);
             }}
-            className={`rounded px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+            className={`min-h-[40px] rounded px-2.5 py-1 text-[11px] font-semibold transition-colors sm:min-h-[30px] ${
               schemaMode === 'v1'
                 ? 'bg-[#14213D] text-white'
                 : 'border border-[#D6CFC2] bg-white text-[#475569] hover:text-[#14213D]'
@@ -666,7 +666,7 @@ export const BlockchainEvidenceCard: React.FC<BlockchainEvidenceCardProps> = ({
                     <button
                       type="button"
                       onClick={handleRotateSecrets}
-                      className="inline-flex items-center gap-1 rounded border border-[#D6CFC2] bg-white px-2.5 py-1 font-mono text-[10px] font-semibold text-[#475569] hover:border-[#14213D] hover:text-[#14213D]"
+                      className="inline-flex min-h-[40px] items-center gap-1 rounded border border-[#D6CFC2] bg-white px-2.5 py-1 font-mono text-[10px] font-semibold text-[#475569] hover:border-[#14213D] hover:text-[#14213D] sm:min-h-[30px]"
                     >
                       <RefreshCw className="h-3 w-3" aria-hidden="true" />
                       <span>{isHi ? 'नई कुंजी व नॉन्स बनाएं' : 'Rotate Key & Nonce'}</span>
@@ -675,7 +675,7 @@ export const BlockchainEvidenceCard: React.FC<BlockchainEvidenceCardProps> = ({
                   <button
                     type="button"
                     onClick={() => void handleCopy(activeDigest, 'digest')}
-                    className="inline-flex items-center gap-1 rounded border border-[#D6CFC2] bg-white px-2.5 py-1 font-mono text-[10px] font-semibold text-[#14213D] hover:border-[#14213D]"
+                    className="inline-flex min-h-[40px] items-center gap-1 rounded border border-[#D6CFC2] bg-white px-2.5 py-1 font-mono text-[10px] font-semibold text-[#14213D] hover:border-[#14213D] sm:min-h-[30px]"
                   >
                     {copiedKind === 'digest' ? (
                       <>
@@ -724,7 +724,7 @@ export const BlockchainEvidenceCard: React.FC<BlockchainEvidenceCardProps> = ({
                         type="button"
                         onClick={handleDownloadV2Bundle}
                         data-testid="download-v2-bundle-btn"
-                        className="inline-flex items-center gap-1.5 rounded border border-[#14213D] bg-[#14213D] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#1E2E52]"
+                        className="inline-flex min-h-[42px] items-center gap-1.5 rounded border border-[#14213D] bg-[#14213D] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#1E2E52] sm:min-h-[34px]"
                       >
                         <Download className="h-3.5 w-3.5 text-[#FCD34D]" aria-hidden="true" />
                         <span>
@@ -841,7 +841,7 @@ export const BlockchainEvidenceCard: React.FC<BlockchainEvidenceCardProps> = ({
               type="button"
               disabled={!canAttemptAnchor}
               onClick={() => void handleAnchor()}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md border border-[#14213D] bg-[#14213D] px-3.5 py-2 text-xs font-bold text-white transition-opacity hover:bg-[#1E2E52] disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[#14213D] bg-[#14213D] px-3.5 py-2 text-xs font-bold text-white transition-opacity hover:bg-[#1E2E52] disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-[38px]"
             >
               <Wallet className="h-3.5 w-3.5 text-[#D97706]" aria-hidden="true" />
               <span>
@@ -857,7 +857,7 @@ export const BlockchainEvidenceCard: React.FC<BlockchainEvidenceCardProps> = ({
               type="button"
               disabled={!activeDigest || isVerifying}
               onClick={() => void handleVerify()}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md border border-[#14213D] bg-white px-3.5 py-2 text-xs font-bold text-[#14213D] transition-colors hover:bg-[#F1ECE3] disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[#14213D] bg-white px-3.5 py-2 text-xs font-bold text-[#14213D] transition-colors hover:bg-[#F1ECE3] disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-[38px]"
             >
               <ShieldCheck className="h-3.5 w-3.5 text-[#15803D]" aria-hidden="true" />
               <span>
@@ -943,7 +943,7 @@ export const BlockchainEvidenceCard: React.FC<BlockchainEvidenceCardProps> = ({
                 <button
                   type="button"
                   onClick={() => void handleCopy(anchorOutcome.txHash!, 'tx')}
-                  className="inline-flex items-center gap-1 rounded border border-[#D6CFC2] bg-white px-2 py-0.5 text-[10px] font-semibold text-[#14213D]"
+                  className="inline-flex min-h-[40px] items-center gap-1 rounded border border-[#D6CFC2] bg-white px-2.5 py-1 text-[10px] font-semibold text-[#14213D] sm:min-h-[28px] sm:px-2 sm:py-0.5"
                 >
                   <Copy className="h-3 w-3" aria-hidden="true" />
                   <span>{copiedKind === 'tx' ? (isHi ? 'कॉपी हुआ' : 'Copied') : pickText(copy.copyTxBtn, language)}</span>
@@ -953,7 +953,7 @@ export const BlockchainEvidenceCard: React.FC<BlockchainEvidenceCardProps> = ({
                     href={validAnchorExplorer}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 rounded border border-[#14213D]/30 bg-white px-2 py-0.5 text-[10px] font-semibold text-[#14213D] hover:underline"
+                    className="inline-flex min-h-[40px] items-center gap-1 rounded border border-[#14213D]/30 bg-white px-2.5 py-1 text-[10px] font-semibold text-[#14213D] hover:underline sm:min-h-[28px] sm:px-2 sm:py-0.5"
                   >
                     <span>{pickText(copy.explorerLinkLabel, language)}</span>
                     <ExternalLink className="h-3 w-3" aria-hidden="true" />
@@ -1038,7 +1038,7 @@ export const BlockchainEvidenceCard: React.FC<BlockchainEvidenceCardProps> = ({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 rounded border border-[#14213D] bg-white px-3 py-1.5 text-[11px] font-bold text-[#14213D] hover:bg-[#F3EEE4]"
+                className="inline-flex min-h-[42px] items-center gap-1.5 rounded border border-[#14213D] bg-white px-3 py-1.5 text-[11px] font-bold text-[#14213D] hover:bg-[#F3EEE4] sm:min-h-[34px]"
               >
                 <Upload className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{isHi ? 'JSON बंडल अपलोड करें' : 'Load .json Bundle File'}</span>
@@ -1088,7 +1088,7 @@ export const BlockchainEvidenceCard: React.FC<BlockchainEvidenceCardProps> = ({
               type="button"
               disabled={!bundleJsonInput.trim() || isVerifyingBundle}
               onClick={() => void handleVerifyExternalBundle()}
-              className="inline-flex items-center gap-1.5 rounded bg-[#14213D] px-3 py-1.5 text-[11px] font-bold text-white disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded bg-[#14213D] px-3 py-1.5 text-[11px] font-bold text-white disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-[34px]"
             >
               <ShieldCheck className="h-3.5 w-3.5 text-[#FCD34D]" aria-hidden="true" />
               <span>{pickText(copy.verifyUploadedBundleBtn, language)}</span>

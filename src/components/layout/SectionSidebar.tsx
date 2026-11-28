@@ -1,5 +1,5 @@
 import React from 'react';
-import { BookOpen, FileCheck2, FileSearch, History, Lock, Phone } from 'lucide-react';
+import { BarChart2, BookOpen, FileCheck2, FileSearch, History, Lock, Phone } from 'lucide-react';
 import type { AppSection, Language, ScanResult } from '../../types/scan';
 import { pickText, translations } from '../../data/translations';
 import { RiskBadge } from '../common/RiskBadge';
@@ -57,6 +57,12 @@ export const SectionSidebar: React.FC<SectionSidebarProps> = ({
       label: pickText(translations.nav.learn, language),
       mobileLabel: pickText(translations.nav.mobileLearn, language),
       icon: BookOpen,
+    },
+    {
+      id: 'reliability',
+      label: pickText(translations.nav.reliability, language),
+      mobileLabel: pickText(translations.nav.mobileReliability, language),
+      icon: BarChart2,
     },
     {
       id: 'emergency',
@@ -179,7 +185,7 @@ export const SectionSidebar: React.FC<SectionSidebarProps> = ({
         aria-label="Mobile section navigation"
         className="border-b border-[#D6CFC2] bg-[#F1ECE3]/80 px-3 py-2 lg:hidden"
       >
-        <div className="mx-auto grid max-w-4xl grid-cols-6 gap-1">
+        <div className="mx-auto grid max-w-4xl grid-cols-4 gap-1 sm:grid-cols-7">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeSection === item.id;

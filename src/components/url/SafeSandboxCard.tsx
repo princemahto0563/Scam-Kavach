@@ -97,7 +97,7 @@ export const SafeSandboxCard: React.FC<SafeSandboxCardProps> = ({
           type="button"
           onClick={() => void handleInspect()}
           disabled={isLoading}
-          className="inline-flex min-h-[36px] shrink-0 items-center justify-center gap-1.5 rounded border border-[#14213D] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[#14213D] transition-colors hover:bg-[#F1ECE3] disabled:cursor-wait disabled:opacity-65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D97706]"
+          className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded border border-[#14213D] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[#14213D] transition-colors hover:bg-[#F1ECE3] disabled:cursor-wait disabled:opacity-65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D97706] sm:min-h-[36px]"
         >
           <RefreshCw
             className={`h-3.5 w-3.5 text-[#D97706] ${isLoading ? 'animate-spin' : ''}`}
@@ -205,16 +205,19 @@ export const SafeSandboxCard: React.FC<SafeSandboxCardProps> = ({
               </dd>
             </div>
 
-            <div className="rounded border border-[#D6CFC2] bg-[#FAF7F2] px-2.5 py-1.5">
+            <div className="min-w-0 rounded border border-[#D6CFC2] bg-[#FAF7F2] px-2.5 py-1.5">
               <dt className="font-mono text-[10px] uppercase text-[#475569]">
                 {pickText(sb.metaTypeLabel, language)}
               </dt>
-              <dd className="mt-0.5 truncate font-mono font-semibold text-[#14213D]">
+              <dd
+                title={result.contentType ?? 'text/html'}
+                className="mt-0.5 break-all font-mono font-semibold text-[#14213D]"
+              >
                 {result.contentType ?? 'text/html'}
               </dd>
             </div>
 
-            <div className="rounded border border-[#D6CFC2] bg-[#FAF7F2] px-2.5 py-1.5">
+            <div className="min-w-0 rounded border border-[#D6CFC2] bg-[#FAF7F2] px-2.5 py-1.5">
               <dt className="font-mono text-[10px] uppercase text-[#475569]">
                 {pickText(sb.metaSizeLabel, language)}
               </dt>
@@ -223,11 +226,14 @@ export const SafeSandboxCard: React.FC<SafeSandboxCardProps> = ({
               </dd>
             </div>
 
-            <div className="rounded border border-[#D6CFC2] bg-[#FAF7F2] px-2.5 py-1.5">
+            <div className="min-w-0 rounded border border-[#D6CFC2] bg-[#FAF7F2] px-2.5 py-1.5">
               <dt className="font-mono text-[10px] uppercase text-[#475569]">
                 {pickText(sb.metaTimeLabel, language)}
               </dt>
-              <dd className="mt-0.5 truncate font-mono text-[11px] font-medium text-[#14213D]">
+              <dd
+                title={formatTimestamp(result.inspectedAt)}
+                className="mt-0.5 break-words font-mono text-[11px] font-medium text-[#14213D]"
+              >
                 {formatTimestamp(result.inspectedAt)}
               </dd>
             </div>
@@ -260,21 +266,26 @@ export const SafeSandboxCard: React.FC<SafeSandboxCardProps> = ({
 
           {/* Escaped Plain Text Title, Description, Body */}
           <div className="space-y-2 rounded border border-[#D6CFC2] bg-[#FAF7F2] p-3 text-xs">
-            <div>
+            <div className="min-w-0">
               <span className="font-mono text-[10px] font-semibold uppercase text-[#475569]">
                 {pickText(sb.titleLabel, language)}:
               </span>{' '}
-              <span className="font-bold text-[#14213D]">
+              <span
+                title={result.pageTitle ?? undefined}
+                className="font-bold break-words [overflow-wrap:anywhere] text-[#14213D]"
+              >
                 {result.pageTitle ?? pickText(translations.urlAnatomy.noneValue, language)}
               </span>
             </div>
 
             {result.metaDescription && (
-              <div>
+              <div className="min-w-0">
                 <span className="font-mono text-[10px] font-semibold uppercase text-[#475569]">
                   {pickText(sb.descriptionLabel, language)}:
                 </span>{' '}
-                <span className="text-[#334155]">{result.metaDescription}</span>
+                <span className="break-words [overflow-wrap:anywhere] text-[#334155]">
+                  {result.metaDescription}
+                </span>
               </div>
             )}
 
@@ -378,7 +389,7 @@ export const SafeSandboxCard: React.FC<SafeSandboxCardProps> = ({
                   <button
                     type="button"
                     onClick={() => onAnalyzeSandboxText(consentTextPayload.slice(0, 2000))}
-                    className="inline-flex min-h-[34px] items-center gap-1.5 rounded border border-[#14213D] bg-[#14213D] px-3 py-1.5 text-[11px] font-bold text-[#FFFFFF] transition-colors hover:bg-[#1E2E52] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D97706]"
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded border border-[#14213D] bg-[#14213D] px-3 py-1.5 text-[11px] font-bold text-[#FFFFFF] transition-colors hover:bg-[#1E2E52] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D97706] sm:min-h-[34px]"
                   >
                     <FileSearch className="h-3.5 w-3.5 text-[#D97706]" aria-hidden="true" />
                     <span>{pickText(sb.analyzeConsentBtn, language)}</span>

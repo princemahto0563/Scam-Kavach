@@ -81,14 +81,14 @@ export const AnnotatedMessageSheet: React.FC<AnnotatedMessageSheetProps> = ({
       <div className="relative p-4 sm:p-5">
         <div className="rounded-md border border-[#D6CFC2] bg-[#FAF7F2] p-4 sm:p-5">
           {/* Phone SMS / Message header */}
-          <div className="mb-3 flex items-center justify-between border-b border-[#D6CFC2] pb-2.5 text-xs text-[#475569]">
-            <div className="flex items-center gap-2">
-              <MessageSquare className="h-3.5 w-3.5 text-[#14213D]" aria-hidden="true" />
-              <span className="font-semibold text-[#14213D]">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#D6CFC2] pb-2.5 text-xs text-[#475569]">
+            <div className="flex min-w-0 items-center gap-2">
+              <MessageSquare className="h-3.5 w-3.5 shrink-0 text-[#14213D]" aria-hidden="true" />
+              <span className="min-w-0 break-words font-semibold text-[#14213D]">
                 {senderLabel ?? pickText(translations.investigation.senderCaption, language)}
               </span>
             </div>
-            <span className="font-mono text-[11px]">
+            <span className="shrink-0 font-mono text-[11px]">
               {language === 'hi' ? 'गैर-क्लिक करने योग्य' : 'Plain Text · Non-Clickable'}
             </span>
           </div>
@@ -118,7 +118,7 @@ export const AnnotatedMessageSheet: React.FC<AnnotatedMessageSheetProps> = ({
                   type="button"
                   onClick={() => onSelectAnnotation(ann)}
                   aria-pressed={active}
-                  className={`inline-flex min-h-[34px] items-center gap-1.5 rounded border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#B91C1C] ${
+                  className={`inline-flex min-h-[40px] items-center gap-1.5 rounded border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#B91C1C] sm:min-h-[34px] ${
                     active
                       ? 'border-[#B91C1C] bg-[#FEF2F2] font-semibold text-[#B91C1C]'
                       : 'border-[#D6CFC2] bg-[#FFFFFF] text-[#14213D] hover:border-[#B91C1C]/60'

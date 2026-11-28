@@ -145,7 +145,7 @@ export const FamilyAlertSection: React.FC<FamilyAlertSectionProps> = ({ result, 
               type="button"
               onClick={() => handleToggleAlertLang('en')}
               aria-pressed={effectiveLang === 'en'}
-              className={`min-h-[34px] rounded px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#D97706] ${
+              className={`min-h-[40px] rounded px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#D97706] sm:min-h-[34px] ${
                 effectiveLang === 'en'
                   ? 'bg-[#14213D] text-[#FFFFFF]'
                   : 'text-[#14213D] hover:bg-[#FFFFFF]/70'
@@ -157,7 +157,7 @@ export const FamilyAlertSection: React.FC<FamilyAlertSectionProps> = ({ result, 
               type="button"
               onClick={() => handleToggleAlertLang('hi')}
               aria-pressed={effectiveLang === 'hi'}
-              className={`min-h-[34px] rounded px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#D97706] ${
+              className={`min-h-[40px] rounded px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#D97706] sm:min-h-[34px] ${
                 effectiveLang === 'hi'
                   ? 'bg-[#14213D] text-[#FFFFFF]'
                   : 'text-[#14213D] hover:bg-[#FFFFFF]/70'
@@ -233,7 +233,7 @@ export const FamilyAlertSection: React.FC<FamilyAlertSectionProps> = ({ result, 
                 <button
                   type="button"
                   onClick={() => setCustomDraftText(null)}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#B45309] underline underline-offset-4 hover:text-[#14213D]"
+                  className="inline-flex min-h-[40px] items-center gap-1 text-xs font-semibold text-[#B45309] underline underline-offset-4 hover:text-[#14213D] sm:min-h-0"
                 >
                   <RotateCcw className="h-3 w-3" aria-hidden="true" />
                   <span>{pickText(translations.familyAlert.resetTextBtn, language)}</span>

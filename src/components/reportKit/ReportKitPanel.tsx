@@ -237,13 +237,13 @@ export function ReportKitPanel({
       {/* Privacy Control Bar */}
       <div className="no-print border-b border-[#D6CFC2] bg-[#FAF6EE] px-5 py-3.5">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-start gap-2.5">
+          <div className="flex min-w-0 flex-1 items-start gap-2.5">
             {isUnmaskedActive ? (
               <Eye className="mt-0.5 h-4 w-4 shrink-0 text-[#B91C1C]" />
             ) : (
               <EyeOff className="mt-0.5 h-4 w-4 shrink-0 text-[#15803D]" />
             )}
-            <div>
+            <div className="min-w-0">
               <p className="text-xs font-bold text-[#14213D]">
                 {isUnmaskedActive
                   ? isHi
@@ -261,7 +261,7 @@ export function ReportKitPanel({
             <button
               type="button"
               onClick={handleRestoreMasking}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#15803D]/40 bg-[#15803D]/10 px-3 py-1.5 text-xs font-bold text-[#15803D] transition-colors hover:bg-[#15803D]/20"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-[#15803D]/40 bg-[#15803D]/10 px-3 py-1.5 text-xs font-bold text-[#15803D] transition-colors hover:bg-[#15803D]/20 sm:min-h-[34px]"
             >
               <EyeOff className="h-3.5 w-3.5" />
               {isHi ? 'पुनः गोपनीयता मास्किंग चालू करें' : 'Restore Privacy Masking'}
@@ -270,7 +270,7 @@ export function ReportKitPanel({
             <button
               type="button"
               onClick={() => setShowUnmaskConfirmBox((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#D97706]/50 bg-[#D97706]/10 px-3 py-1.5 text-xs font-bold text-[#92400E] transition-colors hover:bg-[#D97706]/20"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-[#D97706]/50 bg-[#D97706]/10 px-3 py-1.5 text-xs font-bold text-[#92400E] transition-colors hover:bg-[#D97706]/20 sm:min-h-[34px]"
             >
               <Eye className="h-3.5 w-3.5" />
               {isHi ? 'बिना मास्क किए विवरण शामिल करें' : 'Include Unmasked Evidence'}
@@ -283,7 +283,7 @@ export function ReportKitPanel({
           <div className="mt-3 rounded-md border-2 border-[#B91C1C]/40 bg-[#FEF2F2] p-3.5">
             <div className="flex items-start gap-2.5">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#B91C1C]" />
-              <div className="space-y-2 text-xs text-[#7F1D1D]">
+              <div className="min-w-0 space-y-2 text-xs text-[#7F1D1D]">
                 <p className="font-bold">
                   {isHi
                     ? 'गोपनीयता चेतावनी — पुष्टि आवश्यक'
@@ -298,14 +298,14 @@ export function ReportKitPanel({
                   <button
                     type="button"
                     onClick={handleConfirmUnmasked}
-                    className="rounded-md bg-[#B91C1C] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#991B1B]"
+                    className="inline-flex min-h-[40px] items-center rounded-md bg-[#B91C1C] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#991B1B] sm:min-h-[34px]"
                   >
                     {isHi ? 'मैं समझता/समझती हूँ — बिना मास्क दिखाएँ' : 'Confirm Unmasked Export'}
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowUnmaskConfirmBox(false)}
-                    className="rounded-md border border-[#D6CFC2] bg-white px-3 py-1.5 text-xs font-semibold text-[#14213D] hover:bg-[#F3EEE4]"
+                    className="inline-flex min-h-[40px] items-center rounded-md border border-[#D6CFC2] bg-white px-3 py-1.5 text-xs font-semibold text-[#14213D] hover:bg-[#F3EEE4] sm:min-h-[34px]"
                   >
                     {isHi ? 'रद्द करें (मास्क रखें)' : 'Cancel (Keep Masked)'}
                   </button>
@@ -321,7 +321,7 @@ export function ReportKitPanel({
         {/* SECTION 1: Incident Summary */}
         <div className="rounded-md border border-[#D6CFC2] bg-white p-4">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#EFEAE0] pb-2">
-            <div>
+            <div className="min-w-0">
               <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#B45309]">
                 {isHi ? 'खंड 1 · घटना सारांश (Incident Summary)' : 'Section 1 · Incident Summary'}
               </p>
@@ -334,7 +334,7 @@ export function ReportKitPanel({
               <span
                 className={`inline-flex items-center rounded border px-2.5 py-1 text-xs font-bold ${verdictBadgeClass}`}
               >
-                {report.verdictLabel} ({report.riskScore}/100)
+                {report.verdictLabel} ({report.riskScore}/96)
               </span>
             </div>
           </div>
@@ -432,12 +432,12 @@ export function ReportKitPanel({
                 )}
               </div>
 
-              <div className="rounded border border-[#EFEAE0] bg-[#FAF8F3] p-2.5">
+              <div className="min-w-0 rounded border border-[#EFEAE0] bg-[#FAF8F3] p-2.5">
                 <p className="font-bold text-[#14213D]">
                   {isHi ? 'निकाले गए फ़ोन नंबर:' : 'Extracted Phone Numbers:'}
                 </p>
                 {report.extractedPhones.length > 0 ? (
-                  <ul className="mt-1 space-y-1 font-mono text-[11.5px] text-[#14213D]">
+                  <ul className="mt-1 space-y-1 font-mono text-[11.5px] break-all text-[#14213D]">
                     {report.extractedPhones.map((p) => (
                       <li key={p}>{p}</li>
                     ))}
@@ -447,12 +447,12 @@ export function ReportKitPanel({
                 )}
               </div>
 
-              <div className="rounded border border-[#EFEAE0] bg-[#FAF8F3] p-2.5">
+              <div className="min-w-0 rounded border border-[#EFEAE0] bg-[#FAF8F3] p-2.5">
                 <p className="font-bold text-[#14213D]">
                   {isHi ? 'निकाली गई UPI ID:' : 'Extracted UPI IDs:'}
                 </p>
                 {report.extractedUpiIds.length > 0 ? (
-                  <ul className="mt-1 space-y-1 font-mono text-[11.5px] text-[#14213D]">
+                  <ul className="mt-1 space-y-1 font-mono text-[11.5px] break-all text-[#14213D]">
                     {report.extractedUpiIds.map((upi) => (
                       <li key={upi}>{upi}</li>
                     ))}
@@ -521,7 +521,9 @@ export function ReportKitPanel({
                       className="rounded border border-[#EFEAE0] bg-[#FAF8F3] px-3 py-2"
                     >
                       <div className="flex flex-wrap items-center gap-2">
-                        <code className="font-mono font-bold text-[#14213D]">{d.domain}</code>
+                        <code className="max-w-full break-all font-mono font-bold text-[#14213D]">
+                          {d.domain}
+                        </code>
                         {d.isLookalike && d.officialDomain && (
                           <span className="rounded bg-[#B91C1C]/10 px-1.5 py-0.5 text-[10px] font-bold text-[#B91C1C]">
                             {isHi ? `नकली संकेत (${d.officialDomain})` : `Look-alike (${d.officialDomain})`}
@@ -577,7 +579,7 @@ export function ReportKitPanel({
               <button
                 type="button"
                 onClick={onOpenEmergencyMode}
-                className="no-print inline-flex items-center gap-1 rounded bg-[#B91C1C]/10 px-2.5 py-1 text-[11px] font-bold text-[#B91C1C] hover:bg-[#B91C1C]/20"
+                className="no-print inline-flex min-h-[40px] items-center gap-1 rounded bg-[#B91C1C]/10 px-2.5 py-1 text-[11px] font-bold text-[#B91C1C] hover:bg-[#B91C1C]/20 sm:min-h-[32px]"
               >
                 <Siren className="h-3.5 w-3.5" />
                 {isHi ? 'इमरजेंसी चेकलिस्ट खोलें' : 'Open Emergency Checklist'}
@@ -646,7 +648,7 @@ export function ReportKitPanel({
                   return next;
                 });
               }}
-              className="no-print inline-flex items-center gap-1 rounded border border-[#D6CFC2] bg-[#FAF8F3] px-2.5 py-1 text-xs font-semibold text-[#14213D] hover:bg-[#F3EEE4]"
+              className="no-print inline-flex min-h-[40px] items-center gap-1 rounded border border-[#D6CFC2] bg-[#FAF8F3] px-2.5 py-1 text-xs font-semibold text-[#14213D] hover:bg-[#F3EEE4] sm:min-h-[32px]"
             >
               <RotateCcw className="h-3 w-3" />
               {isHi ? 'मसौदा रीसेट करें' : 'Reset Draft'}
@@ -685,7 +687,7 @@ export function ReportKitPanel({
                 type="button"
                 disabled={!previewApproved || isGeneratingPdf}
                 onClick={handleDownloadPdf}
-                className="inline-flex items-center gap-1.5 rounded-md bg-[#14213D] px-4 py-2 text-xs font-bold text-white transition-opacity hover:bg-[#1E2F55] disabled:cursor-not-allowed disabled:opacity-45"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md bg-[#14213D] px-4 py-2 text-xs font-bold text-white transition-opacity hover:bg-[#1E2F55] disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-[38px]"
               >
                 <Download className="h-4 w-4" />
                 {isGeneratingPdf
@@ -701,7 +703,7 @@ export function ReportKitPanel({
                 type="button"
                 disabled={!previewApproved}
                 onClick={() => void handleCopyText(editedDraft, 'draft')}
-                className="inline-flex items-center gap-1.5 rounded-md border border-[#14213D]/35 bg-white px-3.5 py-2 text-xs font-bold text-[#14213D] transition-opacity hover:bg-[#F3EEE4] disabled:cursor-not-allowed disabled:opacity-45"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[#14213D]/35 bg-white px-3.5 py-2 text-xs font-bold text-[#14213D] transition-opacity hover:bg-[#F3EEE4] disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-[38px]"
               >
                 {feedback === 'draft' ? (
                   <>
@@ -720,7 +722,7 @@ export function ReportKitPanel({
                 type="button"
                 disabled={!previewApproved}
                 onClick={() => void handleCopyText(buildPlainTextReportSummary(report, editedDraft), 'summary')}
-                className="inline-flex items-center gap-1.5 rounded-md border border-[#D6CFC2] bg-white px-3 py-2 text-xs font-semibold text-[#475569] transition-opacity hover:bg-[#F3EEE4] disabled:cursor-not-allowed disabled:opacity-45"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[#D6CFC2] bg-white px-3 py-2 text-xs font-semibold text-[#475569] transition-opacity hover:bg-[#F3EEE4] disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-[38px]"
               >
                 {feedback === 'summary' ? (
                   <>
@@ -739,7 +741,7 @@ export function ReportKitPanel({
                 type="button"
                 disabled={!previewApproved}
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 rounded-md border border-[#D6CFC2] bg-white px-3 py-2 text-xs font-semibold text-[#475569] transition-opacity hover:bg-[#F3EEE4] disabled:cursor-not-allowed disabled:opacity-45"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[#D6CFC2] bg-white px-3 py-2 text-xs font-semibold text-[#475569] transition-opacity hover:bg-[#F3EEE4] disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-[38px]"
               >
                 <Printer className="h-3.5 w-3.5" />
                 {isHi ? 'प्रिंट / Save as PDF' : 'Print / Save as PDF'}

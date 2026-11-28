@@ -152,10 +152,10 @@ export const FeaturePhoneSection: React.FC<FeaturePhoneSectionProps> = ({ langua
         <div className="space-y-4 rounded-lg border border-[#14213D]/25 bg-[#FFFFFF] p-5 shadow-xs xl:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D6CFC2] pb-3">
             <h3 className="flex items-center gap-2 font-display text-lg font-bold text-[#14213D]">
-              <Smartphone className="h-5 w-5 text-[#B91C1C]" aria-hidden="true" />
+              <Smartphone className="h-5 w-5 shrink-0 text-[#B91C1C]" aria-hidden="true" />
               <span>{pickText(fp.smsSectionTitle, language)}</span>
             </h3>
-            <span className="rounded border border-[#D6CFC2] bg-[#FAF7F2] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#475569]">
+            <span className="max-w-full break-all rounded border border-[#D6CFC2] bg-[#FAF7F2] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#475569]">
               POST /api/v1/feature-phone/analyze-sms
             </span>
           </div>
@@ -170,7 +170,7 @@ export const FeaturePhoneSection: React.FC<FeaturePhoneSectionProps> = ({ langua
                   setSmsText(preset.text);
                   setSmsError(null);
                 }}
-                className="rounded border border-[#D6CFC2] bg-[#FAF7F2] px-2.5 py-1 text-[11px] font-semibold text-[#14213D] transition-colors hover:border-[#14213D] hover:bg-[#F1ECE3] focus-visible:outline-2 focus-visible:outline-[#D97706]"
+                className="inline-flex min-h-[40px] items-center rounded border border-[#D6CFC2] bg-[#FAF7F2] px-2.5 py-1 text-[11px] font-semibold text-[#14213D] transition-colors hover:border-[#14213D] hover:bg-[#F1ECE3] focus-visible:outline-2 focus-visible:outline-[#D97706] sm:min-h-[30px]"
               >
                 {pickText(preset.label, language)}
               </button>
@@ -211,7 +211,7 @@ export const FeaturePhoneSection: React.FC<FeaturePhoneSectionProps> = ({ langua
                     id="feature-phone-sms-lang"
                     value={smsLanguage}
                     onChange={(e) => setSmsLanguageOverride(e.target.value as Language)}
-                    className="rounded border border-[#D6CFC2] bg-[#FAF7F2] px-2 py-1 text-xs font-semibold text-[#14213D]"
+                    className="min-h-[40px] rounded border border-[#D6CFC2] bg-[#FAF7F2] px-2 py-1 text-xs font-semibold text-[#14213D] sm:min-h-[34px]"
                   >
                     <option value="en">English</option>
                     <option value="hi">हिंदी</option>
@@ -222,7 +222,7 @@ export const FeaturePhoneSection: React.FC<FeaturePhoneSectionProps> = ({ langua
                   type="button"
                   disabled={isCheckingSms}
                   onClick={() => void handleAnalyzeSms()}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md border border-[#14213D] bg-[#14213D] px-4 py-1.5 text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#1E2E52] disabled:cursor-wait disabled:opacity-65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D97706]"
+                  className="inline-flex min-h-[42px] items-center gap-1.5 rounded-md border border-[#14213D] bg-[#14213D] px-4 py-1.5 text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#1E2E52] disabled:cursor-wait disabled:opacity-65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D97706] sm:min-h-[38px]"
                 >
                   <Send className="h-3.5 w-3.5 text-[#D97706]" aria-hidden="true" />
                   <span>
@@ -419,17 +419,17 @@ export const FeaturePhoneSection: React.FC<FeaturePhoneSectionProps> = ({ langua
                     key={opt.digit}
                     type="button"
                     onClick={() => void handleSelectIvrDigit(opt.digit)}
-                    className={`flex w-full items-center justify-between gap-2 rounded border px-3 py-2 text-left text-xs transition-colors ${
+                    className={`flex min-h-[44px] w-full flex-wrap items-center justify-between gap-2 rounded border px-3 py-2 text-left text-xs transition-colors ${
                       isSelected
                         ? 'border-[#14213D] bg-[#FAF7F2] font-bold text-[#14213D]'
                         : 'border-[#D6CFC2] bg-[#FFFFFF] font-medium text-[#475569] hover:bg-[#FAF7F2]'
                     }`}
                   >
-                    <span>
+                    <span className="min-w-0 flex-1 break-words">
                       <strong className="font-mono text-[#B91C1C]">[{opt.digit}]</strong>{' '}
                       {pickText(opt.title, language)}
                     </span>
-                    <span className="font-mono text-[10px] text-[#475569]">
+                    <span className="shrink-0 font-mono text-[10px] text-[#475569]">
                       {pickText(opt.prompt, language)}
                     </span>
                   </button>

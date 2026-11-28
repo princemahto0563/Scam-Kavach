@@ -19,10 +19,12 @@ export const translations = {
     history: { en: 'Scan History', hi: 'स्कैन इतिहास' },
     featurePhone: { en: 'Feature Phone Protection', hi: 'फीचर फ़ोन सुरक्षा' },
     learn: { en: 'Learn & Safety', hi: 'जागरूकता और सुरक्षा' },
+    reliability: { en: 'How Reliable Is This?', hi: 'यह कितना भरोसेमंद है?' },
     mobileReport: { en: 'Report', hi: 'रिपोर्ट' },
     mobileHistory: { en: 'History', hi: 'इतिहास' },
     mobileFeaturePhone: { en: 'Keypad', hi: 'कीपैड' },
     mobileLearn: { en: 'Learn', hi: 'जागरूकता' },
+    mobileReliability: { en: 'Reliability', hi: 'भरोसा' },
     activeScanTag: { en: 'Active', hi: 'सक्रिय' },
     sidebarSafetyTitle: { en: 'Zero-Fetch Protection', hi: 'जीरो-फ़ेच सुरक्षा' },
     sidebarSafetyNote: {
@@ -1008,6 +1010,130 @@ export const translations = {
         en: 'VERIFICATION UNAVAILABLE',
         hi: 'सत्यापन अनुपलब्ध (UNAVAILABLE)',
       },
+    },
+  },
+  reliability: {
+    eyebrow: {
+      en: 'TRANSPARENCY & EVALUATION REPORT',
+      hi: 'पारदर्शिता एवं मूल्यांकन रिपोर्ट',
+    },
+    title: {
+      en: 'How Reliable Is Scam Kavach?',
+      hi: 'SCAM KAVACH कितना भरोसेमंद है?',
+    },
+    subtitle: {
+      en: 'Honest separation of original ML model test scores, a 50-message synthetic Indian end-to-end benchmark, UNKNOWN/abstained checks, and real system limits.',
+      hi: 'मूल ML मॉडल परीक्षण स्कोर, 50-संदेशों के सिंथेटिक भारतीय बेंचमार्क, अज्ञात (UNKNOWN) स्थितियों और सिस्टम की वास्तविक सीमाओं का ईमानदार विवरण।',
+    },
+    plainIntroTitle: {
+      en: 'Plain-Language Summary for Reviewers & Judges',
+      hi: 'समीक्षकों व उपयोगकर्ताओं के लिए सरल सारांश',
+    },
+    plainIntroBody: {
+      en: 'SCAM KAVACH uses deterministic scam rules first, statistical ML classifiers second, and an explicit disagreement/abstain state (UNKNOWN) whenever signals conflict or text format falls outside ML training coverage. We never inflate scores by hiding UNKNOWN checks inside SAFE or counting them as correct.',
+      hi: 'SCAM KAVACH पहले स्पष्ट स्कैम नियमों का उपयोग करता है, फिर सांख्यिकीय ML मॉडल से जाँचता है, और जब संकेत आपस में टकराते हैं या भाषा ML सीमा से बाहर होती है तब जानबूझकर UNKNOWN दिखाता है। हम UNKNOWN मामलों को कभी SAFE या सही मानकर आँकड़े बढ़ाकर नहीं दिखाते।',
+    },
+    practiceTitle: {
+      en: 'What this means in practice',
+      hi: 'व्यावहारिक उपयोग में इसका क्या अर्थ है',
+    },
+    practiceBullets: [
+      {
+        en: 'HIGH or MEDIUM severity means concrete scam indicators triggered: pause immediately, never click links, install APKs, or enter OTP/UPI PIN.',
+        hi: 'HIGH या MEDIUM स्तर मिलने पर ठोस स्कैम संकेत पाए गए हैं: तुरंत रुकें, कोई लिंक न खोलें, APK इंस्टॉल न करें और OTP/UPI PIN न डालें।',
+      },
+      {
+        en: 'UNKNOWN means signals conflicted or live ML could not confirm safety (for example, legitimate Indian transaction wording that differs from English training spam, or novel scam wording without exact rule keywords). Always verify independently via your bank’s official app or 1930.',
+        hi: 'UNKNOWN का अर्थ है कि संकेत मिश्रित रहे या सिस्टम सुरक्षा की पुष्टि नहीं कर सका (जैसे भारतीय बैंकिंग संदेश बनाम अंग्रेज़ी ML डेटा, या नए तरह का स्कैम)। इसे सुरक्षित न मानें—आधिकारिक ऐप या 1930 से पुष्टि करें।',
+      },
+      {
+        en: 'LOW (SAFE) only means zero known scam triggers fired during verified inspection—not a mathematical safety guarantee against newly invented scams.',
+        hi: 'LOW (SAFE) का अर्थ केवल यह है कि ज्ञात स्कैम नियम नहीं मिले—यह नए या अज्ञात तरीकों से पूर्ण सुरक्षा की गारंटी नहीं है।',
+      },
+    ],
+    modelSectionTitle: {
+      en: '1. Existing ML Model Evaluation Metrics (Held-Out Training Test Splits)',
+      hi: '1. मौजूदा ML मॉडल मूल्यांकन आँकड़े (मूल परीक्षण डेटा पर)',
+    },
+    modelSectionBadge: {
+      en: 'ORIGINAL MODEL TEST DATA ONLY — NOT THE INDIAN BENCHMARK',
+      hi: 'केवल मूल मॉडल डेटासेट — नए भारतीय बेंचमार्क के परिणाम नहीं',
+    },
+    modelSectionIntro: {
+      en: 'These numbers measure the two frozen TF-IDF + Logistic Regression classifiers on their original academic dataset test splits before integration. They do not measure full end-to-end Indian scam prevalence.',
+      hi: 'ये आँकड़े दोनों स्थिर (फ्रीज़्ड) TF-IDF + Logistic Regression मॉडलों के उनके मूल शैक्षणिक डेटासेट परीक्षण भाग पर प्रदर्शन को दर्शाते हैं—यह भारतीय बेंचमार्क का परिणाम नहीं है।',
+    },
+    benchmarkSectionTitle: {
+      en: '2. Indian End-to-End Evaluation Benchmark (50 Synthetic Messages)',
+      hi: '2. भारतीय एंड-टू-एंड मूल्यांकन बेंचमार्क (50 सिंथेटिक संदेश)',
+    },
+    benchmarkSectionIntro: {
+      en: 'Every benchmark message ran offline through the real, unmodified Rule + ML + Evidence + Severity backend pipeline. Positive = SCAM/SUSPICIOUS (MEDIUM/HIGH); Negative = SAFE (LOW); UNKNOWN/UNAVAILABLE abstentions are counted separately and excluded from binary TP/TN/FP/FN.',
+      hi: 'बेंचमार्क का हर संदेश बिना किसी बदलाव के वास्तविक बैकएंड नियम + ML + गंभीरता पाइपलाइन से चलाया गया। पॉज़िटिव = SCAM/SUSPICIOUS (MEDIUM/HIGH); नेगेटिव = SAFE (LOW); UNKNOWN/UNAVAILABLE को अलग रखा गया है।',
+    },
+    confusionTitle: {
+      en: 'Confusion Matrix & Explicit Abstention Handling',
+      hi: 'कन्फ़्यूज़न मैट्रिक्स व अज्ञात (UNKNOWN) श्रेणी',
+    },
+    categoryTitle: {
+      en: 'Sample Size & 10-Category Breakdown (30 Scam / 20 Genuine)',
+      hi: 'श्रेणी अनुसार वितरण (30 स्कैम / 20 वास्तविक)',
+    },
+    failuresTitle: {
+      en: 'Inspect Actual False Positives, False Negatives & UNKNOWN Abstentions',
+      hi: 'वास्तविक फ़ॉल्स पॉज़िटिव, फ़ॉल्स नेगेटिव व UNKNOWN उदाहरण देखें',
+    },
+    limitationsTitle: {
+      en: '3. Key Limitations & Scope Boundaries',
+      hi: '3. प्रमुख सीमाएँ और दायरा',
+    },
+    limitations: [
+      {
+        en: 'Manually authored & synthetic: All 50 benchmark messages were hand-crafted using fictional handles and .invalid test links, not live intercepted traffic.',
+        hi: 'मैन्युअल व सिंथेटिक डेटा: सभी 50 संदेश काल्पनिक आईडी और .invalid टेस्ट लिंक से बनाए गए हैं, यह लाइव ट्रैफ़िक नहीं है।',
+      },
+      {
+        en: 'Small sample size: 50 examples across 10 categories cannot represent all regional Indian scams, voice calls, or evolving fraud variations.',
+        hi: 'सीमित आकार: 50 उदाहरण भारत के सभी क्षेत्रीय स्कैम या नए तरीकों का पूर्ण प्रतिनिधित्व नहीं करते।',
+      },
+      {
+        en: 'Message ML dataset is mainly English: Original corpus comprises 5,160 UCI English SMS rows and 87 deduplicated Hinglish rows, causing mixed_evidence on unfamiliar Indian bank/delivery formats.',
+        hi: 'मैसेज ML मुख्यतः अंग्रेज़ी पर आधारित है: मूल डेटा में 5,160 अंग्रेज़ी SMS और केवल 87 हिंग्लिश उदाहरण थे, इसलिए भारतीय बैंक/डिलीवरी संदेशों में कई बार UNKNOWN आता है।',
+      },
+      {
+        en: 'Devanagari relies on deterministic rules: Hindi script detection depends on handcrafted Unicode rules; the statistical ML sub-model reports unsupported_script for Devanagari.',
+        hi: 'देवनागरी हिंदी के लिए नियमों पर निर्भरता: देवनागरी जाँच नियम-आधारित है; सांख्यिकीय ML मॉडल देवनागरी को unsupported_script मानता है।',
+      },
+      {
+        en: 'No guarantee against future scams: Attackers constantly invent unseen phrasing, deepfakes, and zero-day social engineering outside current benchmarks.',
+        hi: 'भविष्य के स्कैम की गारंटी नहीं: ठग लगातार नए शब्द, वॉइस स्कैम और अनदेखे लिंक बनाते रहते हैं।',
+      },
+      {
+        en: 'LOW severity is not guaranteed safe: Even verified LOW/SAFE outputs reflect only what checks found at scan time; never share OTPs, PINs, or money blindly.',
+        hi: 'LOW स्तर का अर्थ 100% सुरक्षित नहीं है: हमेशा स्वतंत्र पुष्टि करें और कभी OTP, PIN या पासवर्ड साझा न करें।',
+      },
+    ],
+    privacyTitle: {
+      en: '4. Privacy, Reproducibility & How to Interpret Errors',
+      hi: '4. गोपनीयता, पुनरुत्पादन क्षमता व त्रुटियों की समझ',
+    },
+    privacyBullets: [
+      {
+        en: 'Fixed evaluation fixtures only: This benchmark uses versioned synthetic fixtures (indian_eval_benchmark_v1.json). No private user messages, uploaded screenshots, or personal scan history are uploaded, stored, or scanned to render this page.',
+        hi: 'केवल स्थिर सिंथेटिक टेस्ट डेटा: इस पेज पर कोई भी निजी उपयोगकर्ता संदेश, इतिहास या नेटवर्क कॉल नहीं भेजा जाता।',
+      },
+      {
+        en: 'False Positives (False Alarms): Occur when a genuine security notice mentions risky keywords like "OTP", "PIN", or "KYC" (for example, case in-bank-05). Treat false alarms calmly by checking your official bank app directly.',
+        hi: 'फ़ॉल्स पॉज़िटिव (गलत चेतावनी): कभी-कभी बैंक का असली सुरक्षा संदेश जिसमें "OTP" या "KYC" शब्द हों, चेतावनी दे सकता है (जैसे in-bank-05)। शांति से आधिकारिक ऐप से जाँचें।',
+      },
+      {
+        en: 'False Negatives & UNKNOWN: Novel Hinglish/verbal scams without malicious URLs or known keywords may receive SAFE rules paired with UNKNOWN ML disagreement. Never click links or pay merely because rules did not trigger.',
+        hi: 'फ़ॉल्स नेगेटिव व UNKNOWN: बिना लिंक वाले नए हिंग्लिश या कॉल-आधारित स्कैम पर नियम न चलने पर भी UNKNOWN संकेत मिल सकता है। केवल नियम न मिलने पर पैसे या OTP न दें।',
+      },
+    ],
+    ctaAnalyze: {
+      en: 'Return to Message Analyzer',
+      hi: 'संदेश जाँच पर वापस जाएँ',
     },
   },
 } as const;

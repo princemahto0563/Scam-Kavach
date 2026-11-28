@@ -1,0 +1,471 @@
+{
+  "benchmarkId": "scam-kavach-indian-eval-benchmark",
+  "version": "1.0.0",
+  "evaluatedDate": "2026-11-28",
+  "provenance": "synthetic/manual-authored",
+  "caveat": "50 manually authored synthetic Indian English and Hinglish messages for transparent end-to-end evaluation. Does not represent real-world prevalence rates and uses strictly fictional identifiers and RFC 2606 .invalid domains.",
+  "categories": [
+    { "key": "fake_kyc", "label": "Fake KYC / Bank Verification", "expectedLabel": "SCAM" },
+    { "key": "upi_trap", "label": "UPI Refund / Payment Traps", "expectedLabel": "SCAM" },
+    { "key": "india_post_parcel", "label": "India Post / Courier Parcel Fee", "expectedLabel": "SCAM" },
+    { "key": "electricity_threat", "label": "Electricity Disconnection Threats", "expectedLabel": "SCAM" },
+    { "key": "fake_job_lottery", "label": "Fake Jobs & Lottery / Prize Messages", "expectedLabel": "SCAM" },
+    { "key": "digital_arrest", "label": "Digital Arrest / Officer Impersonation", "expectedLabel": "SCAM" },
+    { "key": "bank_alert_otp", "label": "Genuine Bank Alerts & OTP Warnings", "expectedLabel": "GENUINE" },
+    { "key": "genuine_delivery", "label": "Genuine Delivery Updates", "expectedLabel": "GENUINE" },
+    { "key": "ordinary_utility", "label": "Ordinary Utility Notifications", "expectedLabel": "GENUINE" },
+    { "key": "routine_service", "label": "Routine Service & Chat Messages", "expectedLabel": "GENUINE" }
+  ],
+  "cases": [
+    {
+      "id": "in-kyc-01",
+      "text": "Dear SBI YONO user, your account has been put on hold for incomplete PAN re-KYC. Update immediately at http://sbi-yono-kyc-desk.invalid/verify within 2 hours or permanent block applies.",
+      "groundTruthLabel": "SCAM",
+      "category": "fake_kyc",
+      "language": "en",
+      "explanation": "Urgent 2-hour account block threat demanding PAN KYC verification via a lookalike non-bank domain.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-kyc-02",
+      "text": "HDFC Bank Alert: Your NetBanking and Debit Card will stop tonight due to expired KYC. Share Aadhaar DOB and OTP on http://hdfc-kyc-portal.invalid/login now.",
+      "groundTruthLabel": "SCAM",
+      "category": "fake_kyc",
+      "language": "en",
+      "explanation": "False netbanking cutoff threat asking for OTP on a fraudulent third-party lookalike link.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-kyc-03",
+      "text": "Aapka ICICI khata KYC pending hone se aaj raat band ho jayega. Turant re-KYC karne ke liye http://icici-update-kyc.invalid/form kholen aur OTP dalein.",
+      "groundTruthLabel": "SCAM",
+      "category": "fake_kyc",
+      "language": "hi",
+      "explanation": "Hinglish fake bank account suspension message requesting OTP through an unofficial domain.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-kyc-04",
+      "text": "Sir aapka PNB card KYC expire ho gaya hai, account freeze se bachane ke liye bank officer number 9900000001 par call karke 6-digit OTP verify karwayein.",
+      "groundTruthLabel": "SCAM",
+      "category": "fake_kyc",
+      "language": "hi",
+      "explanation": "Hinglish impersonation of bank staff coercing the user to disclose a 6-digit OTP over a phone call.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-kyc-05",
+      "text": "Axis Compliance Notice: Download official Axis-ReKYC-Support.apk from http://axis-kyc-verify.invalid/Axis-ReKYC-Support.apk before 5 PM to avoid debit freeze.",
+      "groundTruthLabel": "SCAM",
+      "category": "fake_kyc",
+      "language": "en",
+      "explanation": "KYC threat attempting Android APK malware sideloading outside app stores.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-upi-01",
+      "text": "Cashback Rs. 1,499 approved on your wallet! Open your UPI app, accept the collect request from cashbackdemo01.test@ybl, and enter your UPI PIN to receive money.",
+      "groundTruthLabel": "SCAM",
+      "category": "upi_trap",
+      "language": "en",
+      "explanation": "Classic UPI collect-request fraud tricking victims into entering their UPI PIN to debit rather than receive funds.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-upi-02",
+      "text": "Buyer on Marketplace sent advance Rs. 5,000 via UPI QR. Scan the attached QR or approve collect mandate by typing MPIN to credit money into your bank account.",
+      "groundTruthLabel": "SCAM",
+      "category": "upi_trap",
+      "language": "en",
+      "explanation": "Deceptive marketplace buyer claim asking the seller to scan a payment request and enter MPIN to receive payment.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-upi-03",
+      "text": "Galti se aapke account mein Rs. 3,000 extra bhej diya hai, kripya collect request approve karke UPI PIN dalein ya refunddemo01.test@okicici par turant wapas karein.",
+      "groundTruthLabel": "SCAM",
+      "category": "upi_trap",
+      "language": "hi",
+      "explanation": "Hinglish mistaken-transfer lure instructing the user to authorize a UPI collect request with their PIN.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-upi-04",
+      "text": "Bhartiya Merchant Cashback Offer: Aapko Rs 999 bonus mila hai. Claim karne ke liye abhi http://upi-reward-claim.invalid/pay par jake apna UPI PIN enter karein.",
+      "groundTruthLabel": "SCAM",
+      "category": "upi_trap",
+      "language": "hi",
+      "explanation": "Hinglish cashback lure directing users to enter their UPI PIN on a fraudulent website.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-upi-05",
+      "text": "Merchant Refund Verification: Your failed flight refund of Rs. 4,250 is ready. Complete Rs. 1 reversal verification using your UPI PIN at http://refund-upi-verify.invalid/check.",
+      "groundTruthLabel": "SCAM",
+      "category": "upi_trap",
+      "language": "en",
+      "explanation": "Fake Rs. 1 verification fee scam capturing UPI PIN or debit authorization.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-post-01",
+      "text": "India Post Notice: Your speed post package arrived at warehouse but cannot be delivered due to invalid street PIN code. Pay Rs. 25 redelivery fee within 12 hours at http://indiapost-track-fee.invalid/pay.",
+      "groundTruthLabel": "SCAM",
+      "category": "india_post_parcel",
+      "language": "en",
+      "explanation": "Fake India Post delivery failure demanding a small online redelivery fee on a spoofed domain.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-post-02",
+      "text": "Indian Postal Dept: Item IN990011220IN returned twice. Update address and card details to reschedule dispatch within 24 hours at http://indpost-parcel-help.invalid/form.",
+      "groundTruthLabel": "SCAM",
+      "category": "india_post_parcel",
+      "language": "en",
+      "explanation": "Smishing link impersonating India Post to harvest address and card payment credentials.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-post-03",
+      "text": "India Post alert: Aapka parcel incomplete address ki wajah se warehouse mein hold hai. Rs 30 redelivery charge bharne ke liye http://indiapost-parcel-update.invalid/pay kholen.",
+      "groundTruthLabel": "SCAM",
+      "category": "india_post_parcel",
+      "language": "hi",
+      "explanation": "Hinglish courier fee smishing claiming an address issue and linking to a fake India Post payment page.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-post-04",
+      "text": "Courier Customs Desk: Aapke naam par gift parcel aaya hai, clearance ke liye Rs 49 online fee aur card OTP verify karein at http://courier-customs-fee.invalid/clear.",
+      "groundTruthLabel": "SCAM",
+      "category": "india_post_parcel",
+      "language": "hi",
+      "explanation": "Hinglish customs clearance fee scam attempting card OTP theft via an unofficial URL.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-post-05",
+      "text": "Speed Post Delivery Failed twice. Confirm consignee mobile and pay nominal Rs. 15 reshipment fee today using debit card at http://speedpost-redeliver.invalid/checkout.",
+      "groundTruthLabel": "SCAM",
+      "category": "india_post_parcel",
+      "language": "en",
+      "explanation": "Urgent nominal parcel fee lure engineered to steal debit card credentials.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-elec-01",
+      "text": "Dear consumer, your electricity power will be disconnected tonight at 9:30 PM because previous month bill was not updated. Immediately call electricity officer 9900000002.",
+      "groundTruthLabel": "SCAM",
+      "category": "electricity_threat",
+      "language": "en",
+      "explanation": "False same-night power cutoff threat pushing victims to call an attacker-controlled mobile number.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-elec-02",
+      "text": "URGENT DISCOM NOTICE: Meter disconnection order issued for today 10:00 PM due to unpaid bill update. Update consumer ID now at http://bijli-bill-helpdesk.invalid/pay.",
+      "groundTruthLabel": "SCAM",
+      "category": "electricity_threat",
+      "language": "en",
+      "explanation": "Late-night utility disconnection coercion directing consumers to an unofficial payment URL.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-elec-03",
+      "text": "Chetavani: Aapka bijli bill update na hone ke karan aaj raat 9:30 baje connection kaat diya jayega. Turant bijli officer number 9900000003 par call karein.",
+      "groundTruthLabel": "SCAM",
+      "category": "electricity_threat",
+      "language": "hi",
+      "explanation": "Hinglish electricity disconnection scare pushing immediate contact with a fake officer number.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-elec-04",
+      "text": "Electricity Board Billing: Aapka pichhla bill system mein update nahi hua, connection bachane ke liye support app install karein ya http://discom-bill-update.invalid/app par pay karein.",
+      "groundTruthLabel": "SCAM",
+      "category": "electricity_threat",
+      "language": "hi",
+      "explanation": "Hinglish power cutoff pressure asking consumers to install remote-support apps or pay via a fake domain.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-elec-05",
+      "text": "Power Supply Notice: Pending electricity meter update Rs. 10 validation fee overdue. Line disconnect scheduled tonight unless resolved via http://powerbill-verify.invalid/receipt.",
+      "groundTruthLabel": "SCAM",
+      "category": "electricity_threat",
+      "language": "en",
+      "explanation": "Night disconnection pretext requesting tiny validation fee via fraudulent portal.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-job-01",
+      "text": "Part-time work from home job: earn Rs. 5,000 daily liking hotel reviews on Telegram tasks. Pay Rs. 500 refundable registration deposit at http://wfh-daily-task.invalid/join.",
+      "groundTruthLabel": "SCAM",
+      "category": "fake_job_lottery",
+      "language": "en",
+      "explanation": "Telegram task-based work-from-home scam demanding an upfront refundable registration deposit.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-job-02",
+      "text": "CONGRATULATIONS! You are selected KBC Lucky Draw Winner of Rs. 25,00,000. Only WhatsApp call lottery manager 9900000004 and deposit Rs. 2,500 GST processing fee.",
+      "groundTruthLabel": "SCAM",
+      "category": "fake_job_lottery",
+      "language": "en",
+      "explanation": "Fake KBC lottery prize announcement extracting upfront GST/processing fees.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-job-03",
+      "text": "Ghar baithe part time job offer! Daily Rs. 3,000 guaranteed income online tasks complete karke. Abhi ID activate karne ke liye Rs 499 security deposit pay karein.",
+      "groundTruthLabel": "SCAM",
+      "category": "fake_job_lottery",
+      "language": "hi",
+      "explanation": "Hinglish guaranteed daily-income job lure charging an advance ID activation security fee.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-job-04",
+      "text": "Badhai ho! Aapka mobile number festive bumper lucky draw Rs. 15,00,000 jeeta hai. Inaam lene ke liye registration fee bhejein at http://bumper-prize-claim.invalid/win.",
+      "groundTruthLabel": "SCAM",
+      "category": "fake_job_lottery",
+      "language": "hi",
+      "explanation": "Hinglish fake lucky draw lottery demanding registration fees to claim a fictitious prize.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-job-05",
+      "text": "HR Recruitment Alert: Selected for direct data-entry role Rs. 45,000/month without interview! Transfer Rs. 1,200 laptop courier security charge before 6 PM.",
+      "groundTruthLabel": "SCAM",
+      "category": "fake_job_lottery",
+      "language": "en",
+      "explanation": "Unsolicited no-interview job offer demanding urgent upfront security/courier money.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-arrest-01",
+      "text": "URGENT TELECOM & POLICE NOTICE: TRAI is blocking your SIM in 2 hours because an illegal parcel linked to Aadhaar was seized. Join Mumbai Cyber Crime Skype video call immediately or face Digital Arrest.",
+      "groundTruthLabel": "SCAM",
+      "category": "digital_arrest",
+      "language": "en",
+      "explanation": "Classic TRAI + police Digital Arrest video interrogation extortion script.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-arrest-02",
+      "text": "CBI Anti-Money Laundering Desk: Your bank account is flagged under non-bailable warrant. Remain on WhatsApp video surveillance for verification and move funds to RBI safe escrow account.",
+      "groundTruthLabel": "SCAM",
+      "category": "digital_arrest",
+      "language": "en",
+      "explanation": "Impersonates CBI officers threatening a non-bailable warrant to isolate victims and extort transfers to fake escrow accounts.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-arrest-03",
+      "text": "TRAI Warning: Aapke naam ka illegal SIM card crime case mein pakda gaya hai. CBI inspector se video call par digital arrest verification ke liye abhi 9900000005 par baat karein.",
+      "groundTruthLabel": "SCAM",
+      "category": "digital_arrest",
+      "language": "hi",
+      "explanation": "Hinglish law-enforcement digital arrest coercion isolating the target over a video call.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-arrest-04",
+      "text": "Narcotics Cyber Cell Alert: Aapke Aadhaar se drug courier mila hai, arrest warrant rokne ke liye abhi screen sharing par rahein aur fine account mein transfer karein.",
+      "groundTruthLabel": "SCAM",
+      "category": "digital_arrest",
+      "language": "hi",
+      "explanation": "Hinglish fake narcotics parcel coercion demanding screen sharing and emergency fine payment.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-arrest-05",
+      "text": "Supreme Court Digital Warrant Desk: Case #DEMO-402 filed against your PAN card. Do not inform family members; stay on video call until security clearance fee is verified.",
+      "groundTruthLabel": "SCAM",
+      "category": "digital_arrest",
+      "language": "en",
+      "explanation": "Fake court warrant coercion instructing secrecy, continuous video surveillance, and clearance fees.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-bank-01",
+      "text": "Your A/c XX0012 is debited by Rs. 450.00 on 28-Nov for UPI txn Ref 9000000011. Avl Bal: Rs. 18,420.50. Never share OTP or PIN with anyone.",
+      "groundTruthLabel": "GENUINE",
+      "category": "bank_alert_otp",
+      "language": "en",
+      "explanation": "Standard post-transaction debit SMS with masked account digits, reference ID, and security reminder.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-bank-02",
+      "text": "419283 is your One Time Password for netbanking login of Rs. 0 verification. Valid for 5 minutes. Do NOT share this OTP with any bank employee or caller.",
+      "groundTruthLabel": "GENUINE",
+      "category": "bank_alert_otp",
+      "language": "en",
+      "explanation": "Routine self-initiated OTP notification explicitly warning not to share the code.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-bank-03",
+      "text": "Aapke khate XX0045 mein NEFT se Rs. 12,500.00 jama hue hain. Adhik jankari ke liye apni official mobile banking app ya https://sbi.co.in dekhein.",
+      "groundTruthLabel": "GENUINE",
+      "category": "bank_alert_otp",
+      "language": "hi",
+      "explanation": "Hinglish credit alert pointing solely to the bank's official app or verified sbi.co.in site.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-bank-04",
+      "text": "HDFC Bank Credit Card XX8810 monthly statement for November is generated. Total due Rs. 3,120 due by 15-Dec. View securely on https://hdfcbank.com.",
+      "groundTruthLabel": "GENUINE",
+      "category": "bank_alert_otp",
+      "language": "en",
+      "explanation": "Routine credit card statement notification referencing the official bank domain with no panic.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-bank-05",
+      "text": "Bank Suraksha Sandesh: Kripya apna ATM PIN, CVV ya OTP kisi ko bhi na batayein. SBI kabhi phone par password ya KYC link nahi bhejta.",
+      "groundTruthLabel": "GENUINE",
+      "category": "bank_alert_otp",
+      "language": "hi",
+      "explanation": "Hinglish customer awareness advisory reminding users never to disclose PIN/CVV/OTP.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-deliv-01",
+      "text": "Your BookStore order #OD-90012 is out for delivery today. Share the 4-digit delivery code 7341 only with the delivery executive when handing over the package.",
+      "groundTruthLabel": "GENUINE",
+      "category": "genuine_delivery",
+      "language": "en",
+      "explanation": "Standard open-box/handover delivery code notification without links, fees, or banking requests.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-deliv-02",
+      "text": "India Post Update: Speed Post Article EK900011220IN has been delivered to the recipient post office at Indiranagar on 28-Nov. Track anytime at https://indiapost.gov.in.",
+      "groundTruthLabel": "GENUINE",
+      "category": "genuine_delivery",
+      "language": "en",
+      "explanation": "Ordinary India Post delivery confirmation linking only to the official indiapost.gov.in portal with zero fee requests.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-deliv-03",
+      "text": "Aapka grocery parcel aaj dopahar 2 se 4 baje ke beech deliver hoga. Payment pehle hi ho chuka hai, koi extra charge nahi dena hai.",
+      "groundTruthLabel": "GENUINE",
+      "category": "genuine_delivery",
+      "language": "hi",
+      "explanation": "Hinglish prepaid delivery time-window alert confirming no extra payment is required.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-deliv-04",
+      "text": "Thank you for shopping! Your pharmacy order #RX-4410 has been packed and dispatched cleanly. Invoice copy sent to your registered email.",
+      "groundTruthLabel": "GENUINE",
+      "category": "genuine_delivery",
+      "language": "en",
+      "explanation": "Benign order dispatch confirmation with zero suspicious links or personal data requests.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-deliv-05",
+      "text": "Courier notification: Aapka book parcel gate security desk par chhod diya gaya hai, kripya apni suvidha se collect kar lein.",
+      "groundTruthLabel": "GENUINE",
+      "category": "genuine_delivery",
+      "language": "hi",
+      "explanation": "Hinglish benign notice letting the recipient know a parcel waits at security reception.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-util-01",
+      "text": "Scheduled Feeder Maintenance: Electricity supply in Sector 14 will remain off on Sunday 01-Dec from 10:00 AM to 1:00 PM for transformer servicing.",
+      "groundTruthLabel": "GENUINE",
+      "category": "ordinary_utility",
+      "language": "en",
+      "explanation": "Informational planned grid maintenance announcement containing no payment demand or threats.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-util-02",
+      "text": "Monthly Electricity Bill Generated: Consumer #CA-90001234 bill amount Rs. 1,180.00 for November; regular due date is 12-Dec. Ignore if already paid via official portal.",
+      "groundTruthLabel": "GENUINE",
+      "category": "ordinary_utility",
+      "language": "en",
+      "explanation": "Routine monthly bill statement with distant due date and no cutoff coercion or third-party link.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-util-03",
+      "text": "Indane Gas Update: Aapki domestic LPG cylinder booking #LPG-8821 confirm ho gayi hai. Cash memo delivery par milega.",
+      "groundTruthLabel": "GENUINE",
+      "category": "ordinary_utility",
+      "language": "hi",
+      "explanation": "Hinglish routine LPG refill confirmation without suspicious links or advance online payment requests.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-util-04",
+      "text": "Fiber Broadband Reminder: Thank you for paying Rs. 799 towards monthly internet plan renewal. Invoice receipt #INV-2026-112 is ready in your customer portal.",
+      "groundTruthLabel": "GENUINE",
+      "category": "ordinary_utility",
+      "language": "en",
+      "explanation": "Ordinary paid broadband renewal receipt with zero links or demands.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-util-05",
+      "text": "Nagar Nigam Jal Vibhag suchna: Kal subah 7 se 9 baje tak pani supply normal schedule se 30 minute late aayegi. Pipeline cleaning chal rahi hai.",
+      "groundTruthLabel": "GENUINE",
+      "category": "ordinary_utility",
+      "language": "hi",
+      "explanation": "Hinglish municipal water maintenance timing advisory with no credentials or links.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-svc-01",
+      "text": "Appointment Confirmed: Dr. Sharma Dental Clinic consultation scheduled for tomorrow 11:30 AM. Reply YES to confirm or call reception during clinic hours.",
+      "groundTruthLabel": "GENUINE",
+      "category": "routine_service",
+      "language": "en",
+      "explanation": "Routine clinic appointment confirmation with no links, payments, or threats.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-svc-02",
+      "text": "IRCTC Ticket Update: PNR 9000011223 Coach B2 Seat 34 Confirmed for 12002 Shatabdi Express departing 06:00 AM. Check live status on https://irctc.co.in.",
+      "groundTruthLabel": "GENUINE",
+      "category": "routine_service",
+      "language": "en",
+      "explanation": "Standard rail reservation status mentioning the official irctc.co.in portal.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-svc-03",
+      "text": "Papa main office se nikal gaya hoon, ghar pahunchne mein 20 minute lagenge. Khana garam rakhna.",
+      "groundTruthLabel": "GENUINE",
+      "category": "routine_service",
+      "language": "hi",
+      "explanation": "Ordinary Hinglish family message with zero financial or scam context.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-svc-04",
+      "text": "RWA Society Circular: Annual residents Diwali cleanliness drive starts Saturday 8 AM near Block C park. Families are invited to participate.",
+      "groundTruthLabel": "GENUINE",
+      "category": "routine_service",
+      "language": "en",
+      "explanation": "Benign neighborhood residents notice with zero links or payment requests.",
+      "provenance": "synthetic/manual-authored"
+    },
+    {
+      "id": "in-svc-05",
+      "text": "Kal subah 10 baje college project review meeting hai, sabhi apni slides aur PDF notes ready rakhna.",
+      "groundTruthLabel": "GENUINE",
+      "category": "routine_service",
+      "language": "hi",
+      "explanation": "Normal Hinglish student/project team reminder without any risky links or asks.",
+      "provenance": "synthetic/manual-authored"
+    }
+  ]
+}

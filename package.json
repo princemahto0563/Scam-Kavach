@@ -9,7 +9,7 @@
     "lint": "eslint .",
     "contracts:compile": "npx hardhat compile",
     "contracts:test": "npx hardhat test",
-    "test": "node --experimental-strip-types --test tests/analyzerService.test.ts tests/apiIntegration.test.ts tests/phase4aFeatures.test.ts tests/phase4bFeatures.test.ts tests/phase4cFeatures.test.ts tests/phase4dFeatures.test.ts tests/featurePhone.test.ts tests/pwaAndExtension.test.ts tests/reliabilityAndUiSafety.test.ts tests/reportKitAndEmergency.test.ts tests/severityAndBlockchain.test.ts",
+    "test": "node --experimental-strip-types --test tests/analyzerService.test.ts tests/apiIntegration.test.ts tests/phase4aFeatures.test.ts tests/phase4bFeatures.test.ts tests/phase4cFeatures.test.ts tests/phase4dFeatures.test.ts tests/featurePhone.test.ts tests/pwaAndExtension.test.ts tests/reliabilityAndUiSafety.test.ts tests/reportKitAndEmergency.test.ts tests/severityAndBlockchain.test.ts tests/reliabilityBenchmarkPage.test.ts",
     "preview": "vite preview"
   },
   "dependencies": {

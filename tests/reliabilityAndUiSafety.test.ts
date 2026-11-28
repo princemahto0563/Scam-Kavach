@@ -245,3 +245,53 @@ test('Backend connectivity recovers after any endpoint succeeds and timeout budg
     unsubscribe();
   }
 });
+
+test('UI risk scores consistently use /96 denominator, scaled progress bars, and responsive wrapping guards', () => {
+  const sample = makeBackendScan('scan-96-check', 'Dear user update PAN KYC at http://sbi-kyc.invalid/verify');
+  const enAlert = buildFamilyAlertData(sample, 'en');
+  const hiAlert = buildFamilyAlertData(sample, 'hi');
+  assert.ok(enAlert.heuristicScoreLine.includes(`${sample.riskScore}/96`));
+  assert.ok(hiAlert.heuristicScoreLine.includes(`${sample.riskScore}/96`));
+  assert.equal(enAlert.heuristicScoreLine.includes('/100'), false);
+  assert.equal(hiAlert.heuristicScoreLine.includes('/100'), false);
+
+  const verdictSrc = fs.readFileSync(path.join(ROOT, 'src/components/verdict/RubberStampVerdict.tsx'), 'utf8');
+  const breakdownSrc = fs.readFileSync(path.join(ROOT, 'src/components/investigation/RiskBreakdownPanel.tsx'), 'utf8');
+  const historySrc = fs.readFileSync(path.join(ROOT, 'src/components/history/HistorySection.tsx'), 'utf8');
+  const headingSrc = fs.readFileSync(path.join(ROOT, 'src/components/common/SectionHeading.tsx'), 'utf8');
+  const investigationSrc = fs.readFileSync(path.join(ROOT, 'src/components/investigation/InvestigationSection.tsx'), 'utf8');
+  const sheetSrc = fs.readFileSync(path.join(ROOT, 'src/components/annotations/AnnotatedMessageSheet.tsx'), 'utf8');
+  const featurePhoneSrc = fs.readFileSync(path.join(ROOT, 'src/components/featurePhone/FeaturePhoneSection.tsx'), 'utf8');
+  const cssSrc = fs.readFileSync(path.join(ROOT, 'src/index.css'), 'utf8');
+
+  // Consistent /96 score labels & progress scaling
+  assert.ok(verdictSrc.includes('>/96<'));
+  assert.equal(verdictSrc.includes('>/100<'), false);
+  assert.ok(verdictSrc.includes('/ 96) * 100'));
+  assert.ok(verdictSrc.includes('Math.min(100, Math.max(0'));
+  assert.ok(verdictSrc.includes('aria-valuemax={96}'));
+  assert.ok(breakdownSrc.includes('>/96<'));
+  assert.ok(historySrc.includes('/96'));
+  assert.equal(historySrc.includes('/100'), false);
+
+  // Hindi verdict wrapping & mobile stacking without fixed shrink-0 stamp
+  assert.ok(verdictSrc.includes('max-w-full'));
+  assert.ok(verdictSrc.includes('break-words'));
+  assert.ok(sheetSrc.includes('flex-wrap items-center justify-between gap-2'));
+
+  // Investigation heading & SectionHeading non-collapsing responsive layout
+  assert.ok(headingSrc.includes('actionsRow'));
+  assert.ok(headingSrc.includes('md:flex-row md:flex-wrap'));
+  assert.ok(headingSrc.includes('md:flex-[1_1_20rem] md:min-w-[18rem]'));
+  assert.ok(headingSrc.includes('md:max-w-[50%]'));
+  assert.equal(headingSrc.includes('xl:flex-row'), false);
+  assert.ok(investigationSrc.includes('actionsRow={'));
+  assert.ok(investigationSrc.includes('w-full min-w-0 space-y-6'));
+
+  // Feature phone endpoint pill & IVR option wrapping
+  assert.ok(featurePhoneSrc.includes('max-w-full break-all'));
+  assert.ok(featurePhoneSrc.includes('min-w-0 flex-1 break-words'));
+
+  // Global overflow safety: body must not conceal layout overflow via overflow-x: hidden
+  assert.equal(cssSrc.includes('overflow-x: hidden'), false);
+});

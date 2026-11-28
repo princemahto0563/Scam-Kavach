@@ -163,8 +163,8 @@ export function buildFamilyAlertData(result: ScanResult, language: Language): Fa
 
   const heuristicScoreLine =
     language === 'hi'
-      ? `नियम-आधारित अनुमानित स्कोर: ${result.riskScore}/100 (संभावना प्रतिशत नहीं)`
-      : `Heuristic Risk Score: ${result.riskScore}/100 (rule-based score, not % probability)`;
+      ? `नियम-आधारित अनुमानित स्कोर: ${result.riskScore}/96 (संभावना प्रतिशत नहीं)`
+      : `Heuristic Risk Score: ${result.riskScore}/96 (rule-based score, not % probability)`;
 
   const warningParagraph = pickText(template, language);
   const safetyAction = language === 'hi' ? template.actionHi : template.actionEn;
